@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>德州撲克 EV &amp; 勝率樹 (手機離線版)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Sticky Bar -->
+    <header class="topbar">
+      <div class="brand">♠ Poker EV 助手</div>
+      <div class="topbar-actions">
+        <button id="btnOpenScreenshot" class="btn btn-sm btn-blue" type="button">📷 截圖讀牌</button>
+        <button id="btnToggleFourColor" class="btn btn-sm" type="button">四色牌</button>
+        <button id="btnRandomDeal" class="btn btn-sm" type="button">隨機</button>
+      </div>
+    </header>
+
+    <!-- Page 1: Interactive Table & Inputs -->
+    <main id="page-table" class="page active">
+      <div class="card-box" style="padding: 9px 12px;">
+        <div class="field">
+          <label for="scenarioSelect">實戰情境範本</label>
+          <select id="scenarioSelect"></select>
+        </div>
+      </div>
+
+      <section class="felt-table">
+        <div class="pot-pill" id="tablePotBadge">底池 12.0 BB ｜ 需跟注 4.0 BB</div>
+        <div style="font-size:11px;color:#BBF7D0;font-weight:700;margin-bottom:4px;">公牌 (Community Cards)</div>
+        <div id="boardRow" class="card-row"></div>
+        <div style="font-size:11px;color:#FDE68A;font-weight:700;margin:8px 0 4px;">Hero 底牌 (點擊選牌)</div>
+        <div id="heroRow" class="card-row"></div>
+      </section>
+
+      <div class="card-box">
+        <div class="section-title">當前街道 (Street)</div>
+        <div id="streetPills" class="pill-row"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">底池、下注額與籌碼 (BB)</div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="inputPot">當前底池</label>
+            <input id="inputPot" type="number" step="0.5" min="0.5" value="12" />
+          </div>
+          <div class="field">
+            <label for="inputToCall">面對下注 Call</label>
+            <input id="inputToCall" type="number" step="0.5" min="0" value="4" />
+          </div>
+          <div class="field">
+            <label for="inputStack">有效籌碼</label>
+            <input id="inputStack" type="number" step="1" min="1" value="96" />
+          </div>
+        </div>
+        <div class="chips-row">
+          <button class="chip-btn" data-frac="0">過牌 0</button>
+          <button class="chip-btn" data-frac="0.33">33% 池</button>
+          <button class="chip-btn" data-frac="0.5">50% 池</button>
+          <button class="chip-btn" data-frac="0.75">75% 池</button>
+          <button class="chip-btn" data-frac="1">100% 滿池</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">
+          <span>牌桌人數、位置與對手範圍</span>
+          <button id="btnOpenRange" class="btn btn-sm btn-blue" type="button">13×13 範圍編輯</button>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="selectPlayers">牌桌人數</label>
+            <select id="selectPlayers"></select>
+          </div>
+          <div class="field">
+            <label for="selectHeroPos">Hero 位置</label>
+            <select id="selectHeroPos"></select>
+          </div>
+          <div class="field">
+            <label for="selectOppCount">活躍對手數</label>
+            <select id="selectOppCount"></select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field">
+            <label for="selectArch">對手風格預設</label>
+            <select id="selectArch"></select>
+          </div>
+          <div class="field">
+            <label for="inputRake">抽水 % (上限 3 BB)</label>
+            <input id="inputRake" type="number" step="0.5" min="0" max="15" value="5" />
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:6px;">
+            <input id="chkAutoFold" type="checkbox" checked /> 自動推算棄牌率
+          </label>
+          <div style="display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;">
+            <input id="rangeFold" type="range" min="0" max="90" value="48" style="width:120px;" />
+            <span id="lblFoldVal" style="min-width:36px;text-align:right;font-weight:700;">48%</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnAnalyze" class="btn btn-green btn-full" type="button">⚡ 立即計算最佳 EV 與後續勝率樹</button>
+      <div id="statusMsg" style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;">就緒（完全離線本機運算）</div>
+    </main>
+
+    <!-- Page 2: Best Play & EV Comparison -->
+    <main id="page-ev" class="page">
+      <div class="card-box best-banner">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+          <span>最佳期望值打法推薦</span>
+          <span id="evMethodTag">--</span>
+        </div>
+        <div id="bestActionTitle" class="best-action-title">等待計算...</div>
+        <div id="bestEvBadge" style="font-size:14px;font-weight:800;color:var(--gold);"></div>
+        <div class="metrics-grid">
+          <div class="metric-cell"><div class="m-lbl">Hero 勝率</div><div id="mEquity" class="m-val">--</div></div>
+          <div class="metric-cell"><div class="m-lbl">賠率門檻</div><div id="mOdds" class="m-val">--</div></div>
+          <div class="metric-cell"><div class="m-lbl">Outs 補牌</div><div id="mOuts" class="m-val">--</div></div>
+          <div class="metric-cell"><div class="m-lbl">SPR</div><div id="mSpr" class="m-val">--</div></div>
+        </div>
+        <div id="summaryText" style="font-size:12px;line-height:1.5;color:var(--text);"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">各動作期望值 (EV) 比較</div>
+        <div id="actionsList"></div>
+      </div>
+    </main>
+
+    <!-- Page 3: Subsequent Win % Tree -->
+    <main id="page-tree" class="page">
+      <div class="card-box" style="padding:8px 10px;">
+        <div class="pill-row">
+          <div id="tabOutcomeTree" class="pill active">後續牌面勝率樹 (%)</div>
+          <div id="tabDecisionTree" class="pill">行動決策 EV 樹</div>
+        </div>
+      </div>
+      <div id="treeContainer"></div>
+    </main>
+
+    <!-- Page 4: Outs & Hand Distribution -->
+    <main id="page-outs" class="page">
+      <div class="card-box">
+        <div class="section-title">補牌 Outs 分析</div>
+        <div id="outsSummary" style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:8px;">--</div>
+        <div id="outsChips"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">最終牌型成型機率分佈</div>
+        <div id="handDistList"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">對手範圍與牌局摘要</div>
+        <div id="rangeSummaryText" style="font-size:12px;line-height:1.55;color:var(--muted);"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-page="table"><span class="ico">🃏</span><span>牌桌</span></button>
+      <button class="nav-btn" data-page="ev"><span class="ico">📊</span><span>最佳 EV</span></button>
+      <button class="nav-btn" data-page="tree"><span class="ico">🌳</span><span>勝率樹 %</span></button>
+      <button class="nav-btn" data-page="outs"><span class="ico">🎯</span><span>補牌/範圍</span></button>
+    </nav>
+  </div>
+
+  <!-- Modal 1: 52-Card Picker -->
+  <div id="modalCardPicker" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <strong id="pickerTitle" style="color:var(--gold);font-size:15px;">選擇撲克牌</strong>
+        <div style="display:flex;gap:6px;">
+          <button id="btnPickerClear" class="btn btn-sm btn-red" type="button">清除</button>
+          <button id="btnPickerClose" class="btn btn-sm" type="button">關閉</button>
+        </div>
+      </div>
+      <div id="pickerGrid"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: 13x13 Range Editor -->
+  <div id="modalRangeEditor" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <strong style="color:var(--gold);font-size:15px;">13×13 對手手牌範圍矩陣</strong>
+        <span id="rangeStatsBadge" style="font-size:12px;color:var(--blue);font-weight:700;">--</span>
+      </div>
+      <div class="chips-row" style="margin-bottom:8px;" id="rangePresetsRow"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+        <span>Top %：</span>
+        <input id="rangeTopSlider" type="range" min="0" max="100" value="18" style="flex:1;" />
+        <span id="rangeTopVal" style="min-width:38px;font-weight:700;">18%</span>
+      </div>
+      <div id="rangeMatrixGrid" class="range-grid"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button id="btnRangeCancel" class="btn" style="flex:1;" type="button">取消</button>
+        <button id="btnRangeApply" class="btn btn-green" style="flex:2;" type="button">套用此範圍</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Mobile Screenshot Reader & Calibration -->
+  <div id="modalScreenshot" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <strong style="color:var(--gold);font-size:15px;">📷 匯入牌桌截圖辨識與校準</strong>
+        <button id="btnShotClose" class="btn btn-sm" type="button">關閉</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+        選擇手機相簿的牌桌截圖（或在電腦按 Ctrl+V 貼上）。首次使用請選擇下方槽位並在圖片上拖曳框選該張牌的「左上角點數+花色」，並點「標記」錄製樣板。
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <label class="btn btn-blue btn-sm" style="cursor:pointer;">
+          📁 選擇截圖檔案
+          <input id="fileScreenshot" type="file" accept="image/*" style="display:none;" />
+        </label>
+        <button id="btnRunMatch" class="btn btn-gold btn-sm" type="button">🔍 辨識目前截圖</button>
+        <button id="btnClearShotProfile" class="btn btn-sm btn-red" type="button">重設樣板</button>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label for="selectSnipSlot">目前要框選的牌位（在下方圖片拖曳畫框）：</label>
+        <select id="selectSnipSlot"></select>
+      </div>
+      <canvas id="snipCanvas" class="snip-canvas"></canvas>
+      <div id="shotStats" style="font-size:11px;color:var(--blue);margin:6px 0;font-weight:700;"></div>
+      <div id="shotSlotList"></div>
+      <button id="btnApplyShot" class="btn btn-green btn-full" style="margin-top:10px;" type="button">✅ 套用辨識牌面到牌桌並計算 EV</button>
+    </div>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./screenshot_reader.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

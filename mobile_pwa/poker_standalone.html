@@ -1,0 +1,3003 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>德州撲克 EV &amp; 勝率樹 (手機離線版)</title>
+  <style>
+:root {
+  --bg-main: #0B1117;
+  --bg-panel: #121A24;
+  --bg-card: #182230;
+  --bg-elevated: #1F2C3D;
+  --border: #2B3B50;
+  --felt: #14532D;
+  --felt-light: #166534;
+  --gold: #F59E0B;
+  --blue: #38BDF8;
+  --green: #22C55E;
+  --green-soft: #143824;
+  --red: #EF4444;
+  --red-soft: #3B181E;
+  --amber: #FBBF24;
+  --text: #F1F5F9;
+  --muted: #94A3B8;
+  --dim: #64748B;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-main);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  height: 100%;
+  overscroll-behavior-y: contain;
+}
+
+.app-shell {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(70px + env(safe-area-inset-bottom));
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(18, 26, 36, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--bg-elevated);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-sm { padding: 6px 9px; font-size: 12px; border-radius: 8px; }
+.btn-gold { background: var(--gold); color: #0F172A; }
+.btn-blue { background: var(--blue); color: #0F172A; }
+.btn-green { background: var(--green); color: #052E16; }
+.btn-red { background: var(--red); color: #fff; }
+.btn-full { width: 100%; padding: 13px; font-size: 15px; border-radius: 12px; }
+
+.page { display: none; padding: 10px 12px 16px; flex: 1; }
+.page.active { display: block; }
+
+.card-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Compact Oval Felt Table */
+.felt-table {
+  background: radial-gradient(ellipse at center, var(--felt-light) 0%, var(--felt) 75%);
+  border: 4px solid #3B281E;
+  box-shadow: inset 0 0 0 2px #926C2C, 0 8px 20px rgba(0,0,0,0.45);
+  border-radius: 80px;
+  padding: 14px 12px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.pot-pill {
+  display: inline-block;
+  background: rgba(8, 28, 16, 0.85);
+  border: 1px solid #926C2C;
+  color: var(--gold);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.card-row {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 6px 0;
+}
+
+.playing-card {
+  width: 50px;
+  height: 68px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 2px solid #CBD5E1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+}
+.playing-card.hero-card { width: 58px; height: 78px; border-color: var(--gold); }
+.playing-card.empty {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1.5px dashed #475569;
+  color: var(--muted);
+  font-size: 13px;
+  box-shadow: none;
+}
+.playing-card.disabled { opacity: 0.28; cursor: default; }
+.playing-card .rk { font-size: 18px; line-height: 1.05; }
+.playing-card .st { font-size: 20px; line-height: 1.05; }
+
+.suit-s { color: #0F172A; }
+.suit-h { color: #DC2626; }
+.suit-d { color: #2563EB; }
+.suit-c { color: #15803D; }
+.two-color .suit-c { color: #0F172A; }
+.two-color .suit-d { color: #DC2626; }
+
+/* Segmented pills */
+.pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pill {
+  flex: 1;
+  min-width: 60px;
+  text-align: center;
+  padding: 8px 6px;
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.pill.active {
+  background: var(--gold);
+  color: #0F172A;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.field label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.field input, .field select {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.chips-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.chip-btn {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* EV Recommendation & Bars */
+.best-banner {
+  border: 1.5px solid var(--gold);
+  background: linear-gradient(145deg, #1A2636 0%, #141E2B 100%);
+}
+.best-action-title { font-size: 20px; font-weight: 800; color: var(--green); margin: 4px 0; }
+.best-action-title.neg { color: var(--red); }
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+.metric-cell {
+  background: var(--bg-elevated);
+  border-radius: 9px;
+  padding: 7px 4px;
+  text-align: center;
+}
+.metric-cell .m-lbl { font-size: 10px; color: var(--muted); }
+.metric-cell .m-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+
+.ev-row {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(43, 59, 80, 0.55);
+}
+.ev-row:last-child { border-bottom: none; }
+.ev-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.ev-bar-track {
+  height: 8px;
+  background: var(--bg-elevated);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.ev-bar-fill { height: 100%; border-radius: 999px; }
+.ev-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+/* Tree cards */
+.tree-node {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--blue);
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+}
+.tree-node.win-high { border-left-color: var(--green); }
+.tree-node.win-low { border-left-color: var(--red); }
+.tree-children {
+  margin-left: 14px;
+  padding-left: 10px;
+  border-left: 1.5px dashed #334155;
+}
+.tree-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.tree-title { font-size: 13px; font-weight: 700; }
+.prob-badge {
+  background: #0F172A;
+  border: 1px solid var(--border);
+  color: var(--gold);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tree-sub { font-size: 11px; color: var(--muted); margin: 3px 0 6px; }
+.win-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.win-bar-track { flex: 1; height: 7px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; }
+.win-bar-fill { height: 100%; }
+.win-pct-txt { font-size: 12px; font-weight: 800; min-width: 68px; text-align: right; }
+
+/* Mini card chips for Outs */
+.mini-chip {
+  display: inline-block;
+  background: #F1F5F9;
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin: 2px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  background: rgba(18, 26, 36, 0.98);
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  z-index: 40;
+}
+.nav-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.nav-btn .ico { font-size: 18px; }
+.nav-btn.active { color: var(--gold); }
+
+/* Modals / Bottom Sheets */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+.modal-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border-top: 2px solid var(--gold);
+  border-radius: 18px 18px 0 0;
+  padding: 14px 12px 20px;
+}
+.modal-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+/* 52-card touch picker grid */
+.picker-suit-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.pick-card-btn {
+  padding: 7px 2px;
+  border-radius: 7px;
+  border: none;
+  background: #F8FAFC;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pick-card-btn.used {
+  background: #1E293B;
+  color: #475569;
+  cursor: not-allowed;
+}
+
+/* 13x13 Range Matrix */
+.range-grid {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 2px;
+}
+.range-cell {
+  border: none;
+  border-radius: 3px;
+  padding: 6px 0;
+  font-size: 9px;
+  font-weight: 800;
+  background: var(--bg-elevated);
+  color: var(--muted);
+  cursor: pointer;
+}
+.range-cell.on-pair { background: #D97706; color: #fff; }
+.range-cell.on-suited { background: #0284C7; color: #fff; }
+.range-cell.on-off { background: #16A34A; color: #fff; }
+
+/* Calibration Canvas */
+.snip-canvas {
+  width: 100%;
+  max-height: 46vh;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #060A0F;
+  touch-action: none;
+  display: block;
+}
+
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Sticky Bar -->
+    <header class="topbar">
+      <div class="brand">♠ Poker EV 助手</div>
+      <div class="topbar-actions">
+        <button id="btnOpenScreenshot" class="btn btn-sm btn-blue" type="button">📷 截圖讀牌</button>
+        <button id="btnToggleFourColor" class="btn btn-sm" type="button">四色牌</button>
+        <button id="btnRandomDeal" class="btn btn-sm" type="button">隨機</button>
+      </div>
+    </header>
+
+    <!-- Page 1: Interactive Table & Inputs -->
+    <main id="page-table" class="page active">
+      <div class="card-box" style="padding: 9px 12px;">
+        <div class="field">
+          <label for="scenarioSelect">實戰情境範本</label>
+          <select id="scenarioSelect"></select>
+        </div>
+      </div>
+
+      <section class="felt-table">
+        <div class="pot-pill" id="tablePotBadge">底池 12.0 BB ｜ 需跟注 4.0 BB</div>
+        <div style="font-size:11px;color:#BBF7D0;font-weight:700;margin-bottom:4px;">公牌 (Community Cards)</div>
+        <div id="boardRow" class="card-row"></div>
+        <div style="font-size:11px;color:#FDE68A;font-weight:700;margin:8px 0 4px;">Hero 底牌 (點擊選牌)</div>
+        <div id="heroRow" class="card-row"></div>
+      </section>
+
+      <div class="card-box">
+        <div class="section-title">當前街道 (Street)</div>
+        <div id="streetPills" class="pill-row"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">底池、下注額與籌碼 (BB)</div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="inputPot">當前底池</label>
+            <input id="inputPot" type="number" step="0.5" min="0.5" value="12" />
+          </div>
+          <div class="field">
+            <label for="inputToCall">面對下注 Call</label>
+            <input id="inputToCall" type="number" step="0.5" min="0" value="4" />
+          </div>
+          <div class="field">
+            <label for="inputStack">有效籌碼</label>
+            <input id="inputStack" type="number" step="1" min="1" value="96" />
+          </div>
+        </div>
+        <div class="chips-row">
+          <button class="chip-btn" data-frac="0">過牌 0</button>
+          <button class="chip-btn" data-frac="0.33">33% 池</button>
+          <button class="chip-btn" data-frac="0.5">50% 池</button>
+          <button class="chip-btn" data-frac="0.75">75% 池</button>
+          <button class="chip-btn" data-frac="1">100% 滿池</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">
+          <span>牌桌人數、位置與對手範圍</span>
+          <button id="btnOpenRange" class="btn btn-sm btn-blue" type="button">13×13 範圍編輯</button>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="selectPlayers">牌桌人數</label>
+            <select id="selectPlayers"></select>
+          </div>
+          <div class="field">
+            <label for="selectHeroPos">Hero 位置</label>
+            <select id="selectHeroPos"></select>
+          </div>
+          <div class="field">
+            <label for="selectOppCount">活躍對手數</label>
+            <select id="selectOppCount"></select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field">
+            <label for="selectArch">對手風格預設</label>
+            <select id="selectArch"></select>
+          </div>
+          <div class="field">
+            <label for="inputRake">抽水 % (上限 3 BB)</label>
+            <input id="inputRake" type="number" step="0.5" min="0" max="15" value="5" />
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:6px;">
+            <input id="chkAutoFold" type="checkbox" checked /> 自動推算棄牌率
+          </label>
+          <div style="display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;">
+            <input id="rangeFold" type="range" min="0" max="90" value="48" style="width:120px;" />
+            <span id="lblFoldVal" style="min-width:36px;text-align:right;font-weight:700;">48%</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnAnalyze" class="btn btn-green btn-full" type="button">⚡ 立即計算最佳 EV 與後續勝率樹</button>
+      <div id="statusMsg" style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;">就緒（完全離線本機運算）</div>
+    </main>
+
+    <!-- Page 2: Best Play & EV Comparison -->
+    <main id="page-ev" class="page">
+      <div class="card-box best-banner">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+          <span>最佳期望值打法推薦</span>
+          <span id="evMethodTag">--</span>
+        </div>
+        <div id="bestActionTitle" class="best-action-title">等待計算...</div>
+        <div id="bestEvBadge" style="font-size:14px;font-weight:800;color:var(--gold);"></div>
+        <div class="metrics-grid">
+          <div class="metric-cell"><div class="m-lbl">Hero 勝率</div><div id="mEquity" class="m-val">--</div></div>
+          <div class="metric-cell"><div class="m-lbl">賠率門檻</div><div id="mOdds" class="m-val">--</div></div>
+          <div class="metric-cell"><div class="m-lbl">Outs 補牌</div><div id="mOuts" class="m-val">--</div></div>
+          <div class="metric-cell"><div class="m-lbl">SPR</div><div id="mSpr" class="m-val">--</div></div>
+        </div>
+        <div id="summaryText" style="font-size:12px;line-height:1.5;color:var(--text);"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">各動作期望值 (EV) 比較</div>
+        <div id="actionsList"></div>
+      </div>
+    </main>
+
+    <!-- Page 3: Subsequent Win % Tree -->
+    <main id="page-tree" class="page">
+      <div class="card-box" style="padding:8px 10px;">
+        <div class="pill-row">
+          <div id="tabOutcomeTree" class="pill active">後續牌面勝率樹 (%)</div>
+          <div id="tabDecisionTree" class="pill">行動決策 EV 樹</div>
+        </div>
+      </div>
+      <div id="treeContainer"></div>
+    </main>
+
+    <!-- Page 4: Outs & Hand Distribution -->
+    <main id="page-outs" class="page">
+      <div class="card-box">
+        <div class="section-title">補牌 Outs 分析</div>
+        <div id="outsSummary" style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:8px;">--</div>
+        <div id="outsChips"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">最終牌型成型機率分佈</div>
+        <div id="handDistList"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-title">對手範圍與牌局摘要</div>
+        <div id="rangeSummaryText" style="font-size:12px;line-height:1.55;color:var(--muted);"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-page="table"><span class="ico">🃏</span><span>牌桌</span></button>
+      <button class="nav-btn" data-page="ev"><span class="ico">📊</span><span>最佳 EV</span></button>
+      <button class="nav-btn" data-page="tree"><span class="ico">🌳</span><span>勝率樹 %</span></button>
+      <button class="nav-btn" data-page="outs"><span class="ico">🎯</span><span>補牌/範圍</span></button>
+    </nav>
+  </div>
+
+  <!-- Modal 1: 52-Card Picker -->
+  <div id="modalCardPicker" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <strong id="pickerTitle" style="color:var(--gold);font-size:15px;">選擇撲克牌</strong>
+        <div style="display:flex;gap:6px;">
+          <button id="btnPickerClear" class="btn btn-sm btn-red" type="button">清除</button>
+          <button id="btnPickerClose" class="btn btn-sm" type="button">關閉</button>
+        </div>
+      </div>
+      <div id="pickerGrid"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: 13x13 Range Editor -->
+  <div id="modalRangeEditor" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <strong style="color:var(--gold);font-size:15px;">13×13 對手手牌範圍矩陣</strong>
+        <span id="rangeStatsBadge" style="font-size:12px;color:var(--blue);font-weight:700;">--</span>
+      </div>
+      <div class="chips-row" style="margin-bottom:8px;" id="rangePresetsRow"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;">
+        <span>Top %：</span>
+        <input id="rangeTopSlider" type="range" min="0" max="100" value="18" style="flex:1;" />
+        <span id="rangeTopVal" style="min-width:38px;font-weight:700;">18%</span>
+      </div>
+      <div id="rangeMatrixGrid" class="range-grid"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button id="btnRangeCancel" class="btn" style="flex:1;" type="button">取消</button>
+        <button id="btnRangeApply" class="btn btn-green" style="flex:2;" type="button">套用此範圍</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Mobile Screenshot Reader & Calibration -->
+  <div id="modalScreenshot" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-hdr">
+        <strong style="color:var(--gold);font-size:15px;">📷 匯入牌桌截圖辨識與校準</strong>
+        <button id="btnShotClose" class="btn btn-sm" type="button">關閉</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+        選擇手機相簿的牌桌截圖（或在電腦按 Ctrl+V 貼上）。首次使用請選擇下方槽位並在圖片上拖曳框選該張牌的「左上角點數+花色」，並點「標記」錄製樣板。
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <label class="btn btn-blue btn-sm" style="cursor:pointer;">
+          📁 選擇截圖檔案
+          <input id="fileScreenshot" type="file" accept="image/*" style="display:none;" />
+        </label>
+        <button id="btnRunMatch" class="btn btn-gold btn-sm" type="button">🔍 辨識目前截圖</button>
+        <button id="btnClearShotProfile" class="btn btn-sm btn-red" type="button">重設樣板</button>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label for="selectSnipSlot">目前要框選的牌位（在下方圖片拖曳畫框）：</label>
+        <select id="selectSnipSlot"></select>
+      </div>
+      <canvas id="snipCanvas" class="snip-canvas"></canvas>
+      <div id="shotStats" style="font-size:11px;color:var(--blue);margin:6px 0;font-weight:700;"></div>
+      <div id="shotSlotList"></div>
+      <button id="btnApplyShot" class="btn btn-green btn-full" style="margin-top:10px;" type="button">✅ 套用辨識牌面到牌桌並計算 EV</button>
+    </div>
+  </div>
+
+  <script>
+window.__INLINE_WORKER_SRC__ = "/* Web Worker executing PokerEngine.analyzeTable off the main UI thread. */\n/**\n * Pure JavaScript Texas Hold'em Poker Engine (Zero external dependencies)\n * Mirrors the Python poker_engine: bitmask 5-7 card evaluator, 169 ranges,\n * Exact + Monte Carlo equity, Outs, Cash-Game EV recommender, and Win % Tree.\n */\n(function (global) {\n  \"use strict\";\n\n  const RANK_CHARS = \"23456789TJQKA\";\n  const SUIT_CHARS = \"shdc\";\n  const RANK_DISPLAY = [\"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\", \"10\", \"J\", \"Q\", \"K\", \"A\"];\n  const SUIT_SYMBOLS = [\"\u2660\", \"\u2665\", \"\u2666\", \"\u2663\"];\n  const MATRIX_RANKS = \"AKQJT98765432\";\n\n  const HAND_CATEGORY_NAMES_ZH = [\n    \"\u9ad8\u724c\",\n    \"\u4e00\u5c0d\",\n    \"\u5169\u5c0d\",\n    \"\u4e09\u689d\",\n    \"\u9806\u5b50\",\n    \"\u540c\u82b1\",\n    \"\u846b\u8606\",\n    \"\u9435\u652f (\u56db\u689d)\",\n    \"\u540c\u82b1\u9806\",\n  ];\n\n  const POSITIONS_BY_COUNT = {\n    2: [\"BTN/SB\", \"BB\"],\n    3: [\"BTN\", \"SB\", \"BB\"],\n    4: [\"CO\", \"BTN\", \"SB\", \"BB\"],\n    5: [\"HJ\", \"CO\", \"BTN\", \"SB\", \"BB\"],\n    6: [\"UTG\", \"HJ\", \"CO\", \"BTN\", \"SB\", \"BB\"],\n    7: [\"UTG\", \"MP\", \"HJ\", \"CO\", \"BTN\", \"SB\", \"BB\"],\n    8: [\"UTG\", \"UTG+1\", \"MP\", \"HJ\", \"CO\", \"BTN\", \"SB\", \"BB\"],\n    9: [\"UTG\", \"UTG+1\", \"UTG+2\", \"MP\", \"HJ\", \"CO\", \"BTN\", \"SB\", \"BB\"],\n  };\n\n  // Precomputed 13-bit lookup tables (0..8191)\n  const TABLE_SIZE = 1 << 13;\n  const POP13 = new Uint8Array(TABLE_SIZE);\n  const HIGHEST_BIT = new Int8Array(TABLE_SIZE);\n  const STRAIGHT_HIGH = new Int8Array(TABLE_SIZE);\n  const TOP2_SCORE = new Int32Array(TABLE_SIZE);\n  const TOP3_SCORE = new Int32Array(TABLE_SIZE);\n  const TOP5_SCORE = new Int32Array(TABLE_SIZE);\n\n  function computeStraightHigh(mask) {\n    for (let high = 12; high >= 4; high--) {\n      const seq = 0b11111 << (high - 4);\n      if ((mask & seq) === seq) return high;\n    }\n    if ((mask & 0b1000000001111) === 0b1000000001111) return 3;\n    return -1;\n  }\n\n  function computeTopK(mask, k) {\n    let score = 0;\n    let rem = mask;\n    for (let i = 0; i < k; i++) {\n      if (rem === 0) {\n        score <<= 4;\n        continue;\n      }\n      const hi = HIGHEST_BIT[rem];\n      score = (score << 4) | hi;\n      rem ^= 1 << hi;\n    }\n    return score;\n  }\n\n  for (let m = 0; m < TABLE_SIZE; m++) {\n    let cnt = 0;\n    let hi = -1;\n    let t = m;\n    for (let b = 0; b < 13; b++) {\n      if (t & 1) {\n        cnt++;\n        hi = b;\n      }\n      t >>= 1;\n    }\n    POP13[m] = cnt;\n    HIGHEST_BIT[m] = hi;\n    STRAIGHT_HIGH[m] = computeStraightHigh(m);\n  }\n  for (let m = 0; m < TABLE_SIZE; m++) {\n    TOP2_SCORE[m] = computeTopK(m, 2);\n    TOP3_SCORE[m] = computeTopK(m, 3);\n    TOP5_SCORE[m] = computeTopK(m, 5);\n  }\n\n  const CAT_SHIFT = 20;\n\n  function evaluateCards(cards) {\n    let s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n    for (let i = 0; i < cards.length; i++) {\n      const c = cards[i];\n      const bit = 1 << (c >> 2);\n      const suit = c & 3;\n      if (suit === 0) s0 |= bit;\n      else if (suit === 1) s1 |= bit;\n      else if (suit === 2) s2 |= bit;\n      else s3 |= bit;\n    }\n\n    // 1. Flush / Straight Flush\n    const suits = [s0, s1, s2, s3];\n    for (let i = 0; i < 4; i++) {\n      const sm = suits[i];\n      if (POP13[sm] >= 5) {\n        const sf = STRAIGHT_HIGH[sm];\n        if (sf >= 0) return (8 << CAT_SHIFT) | sf;\n        return (5 << CAT_SHIFT) | TOP5_SCORE[sm];\n      }\n    }\n\n    const allRanks = s0 | s1 | s2 | s3;\n\n    // 2. Quads\n    const quads = s0 & s1 & s2 & s3;\n    if (quads) {\n      return (7 << CAT_SHIFT) | (HIGHEST_BIT[quads] << 4) | HIGHEST_BIT[allRanks ^ quads];\n    }\n\n    // 3. Multiplicity\n    const atLeast2 = (s0 & s1) | (s0 & s2) | (s0 & s3) | (s1 & s2) | (s1 & s3) | (s2 & s3);\n    const odd = s0 ^ s1 ^ s2 ^ s3;\n    const exact3 = odd & atLeast2;\n    const exact2 = atLeast2 & ~exact3;\n\n    // 4. Full House\n    if (exact3) {\n      const t1 = HIGHEST_BIT[exact3];\n      const pairCand = (exact3 ^ (1 << t1)) | exact2;\n      if (pairCand) {\n        return (6 << CAT_SHIFT) | (t1 << 4) | HIGHEST_BIT[pairCand];\n      }\n    }\n\n    // 5. Straight\n    const st = STRAIGHT_HIGH[allRanks];\n    if (st >= 0) return (4 << CAT_SHIFT) | st;\n\n    // 6. Trips\n    if (exact3) {\n      const t1 = HIGHEST_BIT[exact3];\n      const exact1 = odd & ~exact3;\n      return (3 << CAT_SHIFT) | (t1 << 8) | TOP2_SCORE[exact1];\n    }\n\n    // 7. Two Pair / One Pair\n    if (exact2) {\n      const p1 = HIGHEST_BIT[exact2];\n      const remPairs = exact2 ^ (1 << p1);\n      if (remPairs) {\n        const p2 = HIGHEST_BIT[remPairs];\n        const kicker = HIGHEST_BIT[allRanks ^ (1 << p1) ^ (1 << p2)];\n        return (2 << CAT_SHIFT) | (p1 << 8) | (p2 << 4) | kicker;\n      }\n      return (1 << CAT_SHIFT) | (p1 << 12) | TOP3_SCORE[odd];\n    }\n\n    // 8. High Card\n    return TOP5_SCORE[allRanks];\n  }\n\n  function scoreCategory(score) {\n    return score >> CAT_SHIFT;\n  }\n\n  function cardFromStr(text) {\n    const s = text.trim();\n    let rCh, sCh;\n    if (s.length === 3 && s.slice(0, 2) === \"10\") {\n      rCh = \"T\";\n      sCh = s[2].toLowerCase();\n    } else if (s.length === 2) {\n      rCh = s[0].toUpperCase();\n      sCh = s[1].toLowerCase();\n    } else {\n      throw new Error(\"Invalid card: \" + text);\n    }\n    const r = RANK_CHARS.indexOf(rCh);\n    const st = SUIT_CHARS.indexOf(sCh);\n    if (r < 0 || st < 0) throw new Error(\"Invalid card: \" + text);\n    return (r << 2) | st;\n  }\n\n  function cardToStr(c) {\n    return RANK_CHARS[c >> 2] + SUIT_CHARS[c & 3];\n  }\n\n  function cardToPretty(c) {\n    return RANK_DISPLAY[c >> 2] + SUIT_SYMBOLS[c & 3];\n  }\n\n  function parseCards(text) {\n    const cleaned = (text || \"\").trim();\n    if (!cleaned) return [];\n    return cleaned.split(/\\s+/).map(cardFromStr);\n  }\n\n  // Canonical 169 hands\n  function canonicalHandName(row, col) {\n    const r1 = MATRIX_RANKS[row];\n    const r2 = MATRIX_RANKS[col];\n    if (row === col) return r1 + r2;\n    if (row < col) return r1 + r2 + \"s\";\n    return r2 + r1 + \"o\";\n  }\n\n  const CANONICAL_HANDS = [];\n  for (let r = 0; r < 13; r++) {\n    for (let c = 0; c < 13; c++) {\n      CANONICAL_HANDS.push(canonicalHandName(r, c));\n    }\n  }\n\n  const HAND_RANKING_169 = [\n    \"AA\",\"KK\",\"QQ\",\"JJ\",\"AKs\",\"TT\",\"AQs\",\"AJs\",\"KQs\",\"AKo\",\n    \"99\",\"ATs\",\"KJs\",\"QJs\",\"JTs\",\"AQo\",\"88\",\"KTs\",\"QTs\",\"A9s\",\n    \"AJo\",\"KQo\",\"T9s\",\"77\",\"A8s\",\"K9s\",\"Q9s\",\"J9s\",\"A5s\",\"ATo\",\n    \"KJo\",\"98s\",\"A7s\",\"A4s\",\"66\",\"QJo\",\"K8s\",\"A6s\",\"A3s\",\"T8s\",\n    \"87s\",\"KTo\",\"J8s\",\"Q8s\",\"A2s\",\"55\",\"97s\",\"JTo\",\"QTo\",\"K7s\",\n    \"76s\",\"K6s\",\"A9o\",\"T7s\",\"86s\",\"K5s\",\"44\",\"65s\",\"Q7s\",\"J7s\",\n    \"K4s\",\"K9o\",\"Q9o\",\"A8o\",\"54s\",\"96s\",\"T9o\",\"K3s\",\"75s\",\"33\",\n    \"Q6s\",\"J9o\",\"K2s\",\"64s\",\"A5o\",\"A7o\",\"Q5s\",\"85s\",\"22\",\"T6s\",\n    \"Q4s\",\"53s\",\"A4o\",\"98o\",\"J6s\",\"74s\",\"A6o\",\"Q3s\",\"43s\",\"J5s\",\n    \"87o\",\"A3o\",\"T8o\",\"Q2s\",\"63s\",\"95s\",\"J4s\",\"A2o\",\"52s\",\"K8o\",\n    \"J3s\",\"84s\",\"76o\",\"J2s\",\"T5s\",\"Q8o\",\"J8o\",\"97o\",\"42s\",\"73s\",\n    \"K7o\",\"T4s\",\"65o\",\"T3s\",\"62s\",\"86o\",\"94s\",\"K6o\",\"T2s\",\"32s\",\n    \"54o\",\"93s\",\"K5o\",\"92s\",\"75o\",\"83s\",\"T7o\",\"96o\",\"K4o\",\"Q7o\",\n    \"82s\",\"64o\",\"J7o\",\"K3o\",\"Q6o\",\"72s\",\"85o\",\"53o\",\"K2o\",\"Q5o\",\n    \"T6o\",\"74o\",\"Q4o\",\"43o\",\"J6o\",\"63o\",\"95o\",\"Q3o\",\"52o\",\"J5o\",\n    \"84o\",\"Q2o\",\"J4o\",\"42o\",\"T5o\",\"73o\",\"J3o\",\"94o\",\"62o\",\"T4o\",\n    \"J2o\",\"32o\",\"83o\",\"T3o\",\"93o\",\"72o\",\"T2o\",\"92o\",\"82o\"\n  ];\n\n  const HAND_STRENGTH_IDX = {};\n  HAND_RANKING_169.forEach((h, i) => { HAND_STRENGTH_IDX[h] = i; });\n\n  function comboCountForHand(h) {\n    if (h.length === 2) return 6;\n    return h[2] === \"s\" ? 4 : 12;\n  }\n\n  function topPercentMatrix(pct) {\n    if (pct <= 0) return [];\n    if (pct >= 100) return CANONICAL_HANDS.slice();\n    const target = 1326 * (pct / 100);\n    let acc = 0;\n    const out = [];\n    for (const h of HAND_RANKING_169) {\n      out.push(h);\n      acc += comboCountForHand(h);\n      if (acc >= target) break;\n    }\n    return out;\n  }\n\n  const RANGE_PRESETS = {\n    ANY: { key: \"ANY\", nameZh: \"\u96a8\u6a5f\u624b\u724c (100%)\", defaultFold: 42, hands: CANONICAL_HANDS.slice() },\n    FISH: { key: \"FISH\", nameZh: \"\u8ddf\u6ce8\u7ad9 / \u9b06\u5f31 (~45%)\", defaultFold: 28, hands: topPercentMatrix(45) },\n    LAG: { key: \"LAG\", nameZh: \"\u9b06\u5147\u578b LAG (~28%)\", defaultFold: 44, hands: topPercentMatrix(28) },\n    TAG: { key: \"TAG\", nameZh: \"\u7dca\u5147\u578b TAG (~18%)\", defaultFold: 48, hands: topPercentMatrix(18) },\n    NIT: { key: \"NIT\", nameZh: \"\u6975\u7dca / \u5ca9\u77f3 (~9%)\", defaultFold: 56, hands: topPercentMatrix(9) },\n    THREE_BET: {\n      key: \"THREE_BET\",\n      nameZh: \"3-Bet \u5f37\u7bc4\u570d (~7%)\",\n      defaultFold: 38,\n      hands: [\"AA\",\"KK\",\"QQ\",\"JJ\",\"TT\",\"99\",\"AKs\",\"AQs\",\"AJs\",\"ATs\",\"KQs\",\"KJs\",\"QJs\",\"A5s\",\"A4s\",\"AKo\",\"AQo\"],\n    },\n  };\n\n  function handToCanonical(c1, c2) {\n    let r1 = c1 >> 2, s1 = c1 & 3;\n    let r2 = c2 >> 2, s2 = c2 & 3;\n    if (r1 === r2) return RANK_CHARS[r1] + RANK_CHARS[r1];\n    if (r1 < r2) { const tmp = r1; r1 = r2; r2 = tmp; }\n    return RANK_CHARS[r1] + RANK_CHARS[r2] + (s1 === s2 ? \"s\" : \"o\");\n  }\n\n  function comboStrengthPercentile(c1, c2) {\n    const idx = HAND_STRENGTH_IDX[handToCanonical(c1, c2)];\n    return ((idx === undefined ? 168 : idx) / 168) * 100;\n  }\n\n  function expandRangeCombos(hands, deadSet) {\n    const result = [];\n    const seen = new Set();\n    for (const h of hands) {\n      const r1 = RANK_CHARS.indexOf(h[0]);\n      const r2 = RANK_CHARS.indexOf(h[1]);\n      if (h.length === 2) {\n        for (let s1 = 0; s1 < 4; s1++) {\n          for (let s2 = s1 + 1; s2 < 4; s2++) {\n            const c1 = (r1 << 2) | s1;\n            const c2 = (r2 << 2) | s2;\n            if (deadSet.has(c1) || deadSet.has(c2)) continue;\n            const key = c1 < c2 ? c1 * 52 + c2 : c2 * 52 + c1;\n            if (!seen.has(key)) { seen.add(key); result.push([c1, c2]); }\n          }\n        }\n      } else if (h[2] === \"s\") {\n        for (let s = 0; s < 4; s++) {\n          const c1 = (r1 << 2) | s;\n          const c2 = (r2 << 2) | s;\n          if (deadSet.has(c1) || deadSet.has(c2)) continue;\n          const key = c1 < c2 ? c1 * 52 + c2 : c2 * 52 + c1;\n          if (!seen.has(key)) { seen.add(key); result.push([c1, c2]); }\n        }\n      } else {\n        for (let s1 = 0; s1 < 4; s1++) {\n          for (let s2 = 0; s2 < 4; s2++) {\n            if (s1 === s2) continue;\n            const c1 = (r1 << 2) | s1;\n            const c2 = (r2 << 2) | s2;\n            if (deadSet.has(c1) || deadSet.has(c2)) continue;\n            const key = c1 < c2 ? c1 * 52 + c2 : c2 * 52 + c1;\n            if (!seen.has(key)) { seen.add(key); result.push([c1, c2]); }\n          }\n        }\n      }\n    }\n    return result;\n  }\n\n  function filterContinuingRange(combos, boardCards, continueFrac) {\n    if (!combos.length) return [];\n    const frac = Math.max(0.05, Math.min(1.0, continueFrac));\n    const keepN = Math.max(1, Math.round(combos.length * frac));\n    if (keepN >= combos.length) return combos.slice();\n\n    if (boardCards.length === 5) {\n      return combos\n        .slice()\n        .sort((a, b) => {\n          const sa = evaluateCards([a[0], a[1], ...boardCards]);\n          const sb = evaluateCards([b[0], b[1], ...boardCards]);\n          if (sb !== sa) return sb - sa;\n          return comboStrengthPercentile(a[0], a[1]) - comboStrengthPercentile(b[0], b[1]);\n        })\n        .slice(0, keepN);\n    }\n\n    if (boardCards.length >= 3) {\n      const bRanks = boardCards.map(c => c >> 2);\n      const bSuits = boardCards.map(c => c & 3);\n      const suitCnt = [0, 0, 0, 0];\n      bSuits.forEach(s => { suitCnt[s]++; });\n\n      const scoreCombo = (cb) => {\n        const c1 = cb[0], c2 = cb[1];\n        const r1 = c1 >> 2, s1 = c1 & 3;\n        const r2 = c2 >> 2, s2 = c2 & 3;\n        let sc = 100 - comboStrengthPercentile(c1, c2);\n        if (r1 === r2) {\n          sc += 65 + r1 * 2.5;\n          if (bRanks.includes(r1)) sc += 120;\n        }\n        if (bRanks.includes(r1)) sc += 55 + r1 * 1.5;\n        if (bRanks.includes(r2)) sc += 45 + r2 * 1.2;\n        if (s1 === s2 && suitCnt[s1] >= 2) sc += 38;\n        else if (suitCnt[s1] >= 3 || suitCnt[s2] >= 3) sc += 18;\n        return sc;\n      };\n      return combos.slice().sort((a, b) => scoreCombo(b) - scoreCombo(a)).slice(0, keepN);\n    }\n\n    return combos\n      .slice()\n      .sort((a, b) => comboStrengthPercentile(a[0], a[1]) - comboStrengthPercentile(b[0], b[1]))\n      .slice(0, keepN);\n  }\n\n  function analyzeOuts(heroCards, boardCards) {\n    if (heroCards.length !== 2 || (boardCards.length !== 3 && boardCards.length !== 4)) {\n      return null;\n    }\n    const used = new Set([...heroCards, ...boardCards]);\n    const rem = [];\n    for (let c = 0; c < 52; c++) if (!used.has(c)) rem.push(c);\n    const remCount = rem.length;\n    if (!remCount) return null;\n\n    const heroRanks = new Set(heroCards.map(c => c >> 2));\n    const curScore = evaluateCards([...heroCards, ...boardCards]);\n    const curCat = scoreCategory(curScore);\n    const byLabel = {};\n    const outCards = [];\n\n    for (const nxt of rem) {\n      const nxtRank = nxt >> 2;\n      const newScore = evaluateCards([...heroCards, ...boardCards, nxt]);\n      const newCat = scoreCategory(newScore);\n      const isHeroRank = heroRanks.has(nxtRank);\n      let label = null;\n      if (newCat > curCat && (isHeroRank || newCat >= 4)) {\n        label = HAND_CATEGORY_NAMES_ZH[newCat];\n      } else if (newCat === curCat && curCat === 1 && isHeroRank && newScore > curScore) {\n        label = \"\u5f37\u5316\u5c0d\u5b50\";\n      }\n      if (label) {\n        outCards.push({ card: nxt, newCategory: newCat, label });\n        if (!byLabel[label]) byLabel[label] = [];\n        byLabel[label].push(nxt);\n      }\n    }\n\n    const totalOuts = outCards.length;\n    const turnHitPct = (totalOuts / remCount) * 100;\n    let riverHitPct = turnHitPct;\n    if (boardCards.length === 3 && remCount >= 2) {\n      const missBoth = ((remCount - totalOuts) / remCount) * ((remCount - 1 - totalOuts) / (remCount - 1));\n      riverHitPct = (1 - missBoth) * 100;\n    }\n    return { totalOuts, cards: outCards, byLabel, turnHitPct, riverHitPct };\n  }\n\n  function analyzeEquityAndOuts(heroCards, boardCards, oppRanges, samples = 8000, computeOuts = true, preCombos = null) {\n    const dead = new Set([...heroCards, ...boardCards]);\n    const remDeck = [];\n    for (let c = 0; c < 52; c++) if (!dead.has(c)) remDeck.push(c);\n\n    const ranges = oppRanges && oppRanges.length ? oppRanges : [RANGE_PRESETS.TAG.hands];\n    const expandedOpps = ranges.map((rng, idx) => {\n      if (idx === 0 && preCombos) {\n        const filtered = preCombos.filter(cb => !dead.has(cb[0]) && !dead.has(cb[1]));\n        if (filtered.length) return filtered;\n      }\n      const cbs = expandRangeCombos(rng, dead);\n      return cbs.length ? cbs : expandRangeCombos(RANGE_PRESETS.ANY.hands, dead);\n    });\n\n    const primaryCombos = expandedOpps[0];\n    const outs = computeOuts ? analyzeOuts(heroCards, boardCards) : null;\n    const need = 5 - boardCards.length;\n    const h0 = heroCards[0], h1 = heroCards[1];\n\n    // Exact enumeration for River or small Turn\n    if (expandedOpps.length === 1 && (need === 0 || (need === 1 && primaryCombos.length * Math.max(1, remDeck.length - 2) <= 26000))) {\n      let wins = 0, ties = 0, losses = 0, total = 0;\n      const catCounts = new Array(9).fill(0);\n      if (need === 0) {\n        const hs = evaluateCards([h0, h1, ...boardCards]);\n        const hc = scoreCategory(hs);\n        for (const [v0, v1] of primaryCombos) {\n          const vs = evaluateCards([v0, v1, ...boardCards]);\n          if (hs > vs) wins++;\n          else if (hs === vs) ties++;\n          else losses++;\n          catCounts[hc]++;\n          total++;\n        }\n      } else {\n        const [b0, b1, b2, b3] = boardCards;\n        for (const [v0, v1] of primaryCombos) {\n          for (const r of remDeck) {\n            if (r === v0 || r === v1) continue;\n            const hs = evaluateCards([h0, h1, b0, b1, b2, b3, r]);\n            const vs = evaluateCards([v0, v1, b0, b1, b2, b3, r]);\n            if (hs > vs) wins++;\n            else if (hs === vs) ties++;\n            else losses++;\n            catCounts[scoreCategory(hs)]++;\n            total++;\n          }\n        }\n      }\n      const dist = {};\n      for (let i = 0; i < 9; i++) dist[i] = total ? (catCounts[i] / total) * 100 : 0;\n      return {\n        winPct: total ? (wins / total) * 100 : 0,\n        tiePct: total ? (ties / total) * 100 : 0,\n        losePct: total ? (losses / total) * 100 : 0,\n        equityPct: total ? ((wins + 0.5 * ties) / total) * 100 : 0,\n        method: \"Exact\",\n        samples: total,\n        handDistribution: dist,\n        outs,\n        activeOppCombos: primaryCombos.length,\n      };\n    }\n\n    // Monte Carlo simulation\n    let wins = 0, tieEquity = 0, losses = 0, validTrials = 0;\n    const catCounts = new Array(9).fill(0);\n    const numOpps = expandedOpps.length;\n    const remLen = remDeck.length;\n\n    for (let t = 0; t < samples; t++) {\n      const used = new Set(dead);\n      const oppHands = [];\n      let failed = false;\n\n      for (let oi = 0; oi < numOpps; oi++) {\n        const combos = expandedOpps[oi];\n        let picked = null;\n        for (let att = 0; att < 14; att++) {\n          const cb = combos[(Math.random() * combos.length) | 0];\n          if (!used.has(cb[0]) && !used.has(cb[1])) { picked = cb; break; }\n        }\n        if (!picked) {\n          const avail = combos.filter(cb => !used.has(cb[0]) && !used.has(cb[1]));\n          if (!avail.length) { failed = true; break; }\n          picked = avail[(Math.random() * avail.length) | 0];\n        }\n        used.add(picked[0]);\n        used.add(picked[1]);\n        oppHands.push(picked);\n      }\n      if (failed) continue;\n\n      const fullBoard = boardCards.slice();\n      while (fullBoard.length < 5) {\n        const cand = remDeck[(Math.random() * remLen) | 0];\n        if (!used.has(cand)) {\n          used.add(cand);\n          fullBoard.push(cand);\n        }\n      }\n\n      const hs = evaluateCards([h0, h1, ...fullBoard]);\n      let bestOpp = -1;\n      let tieOppCount = 0;\n      for (let oi = 0; oi < numOpps; oi++) {\n        const vs = evaluateCards([oppHands[oi][0], oppHands[oi][1], ...fullBoard]);\n        if (vs > bestOpp) {\n          bestOpp = vs;\n          tieOppCount = vs === hs ? 1 : 0;\n        } else if (vs === hs) {\n          tieOppCount++;\n        }\n      }\n      if (hs > bestOpp) wins++;\n      else if (hs === bestOpp) tieEquity += 1 / (1 + tieOppCount);\n      else losses++;\n\n      catCounts[scoreCategory(hs)]++;\n      validTrials++;\n    }\n\n    const tieEvents = validTrials - wins - losses;\n    const dist = {};\n    for (let i = 0; i < 9; i++) dist[i] = validTrials ? (catCounts[i] / validTrials) * 100 : 0;\n\n    return {\n      winPct: validTrials ? (wins / validTrials) * 100 : 0,\n      tiePct: validTrials ? (tieEvents / validTrials) * 100 : 0,\n      losePct: validTrials ? (losses / validTrials) * 100 : 0,\n      equityPct: validTrials ? ((wins + tieEquity) / validTrials) * 100 : 0,\n      method: \"Monte Carlo\",\n      samples: validTrials,\n      handDistribution: dist,\n      outs,\n      activeOppCombos: primaryCombos.length,\n    };\n  }\n\n  function applyRake(potBb, rakePct, rakeCapBb, isPostflop) {\n    if (!isPostflop || rakePct <= 0 || potBb <= 0) return potBb;\n    const rake = Math.min(potBb * (rakePct / 100), Math.max(0, rakeCapBb));\n    return Math.max(0, potBb - rake);\n  }\n\n  function isHeroIP(state) {\n    const positions = POSITIONS_BY_COUNT[state.numPlayers] || POSITIONS_BY_COUNT[6];\n    const order = positions.length === 2 ? [\"BB\", \"BTN/SB\"] : [\"SB\", \"BB\", ...positions.slice(0, -2)];\n    const heroPos = state.seats[state.heroSeatIndex].position;\n    const heroRank = order.indexOf(heroPos);\n    const oppRanks = state.seats\n      .filter(s => s.isActive && !s.isHero)\n      .map(s => order.indexOf(s.position));\n    if (!oppRanks.length) return true;\n    return heroRank > Math.max(...oppRanks);\n  }\n\n  function estimateFoldEquity(state, addedPressureBb, foldOverridePct) {\n    if (foldOverridePct !== null && foldOverridePct !== undefined) {\n      return Math.max(0, Math.min(0.95, foldOverridePct / 100));\n    }\n    const opps = state.seats.filter(s => s.isActive && !s.isHero);\n    if (!opps.length) return 0;\n    const preset = RANGE_PRESETS[opps[0].archetype] || RANGE_PRESETS.TAG;\n    const baseFold = preset.defaultFold / 100;\n    const pot = Math.max(state.potBb, 1);\n    const betRatio = Math.max(0.1, addedPressureBb / pot);\n    const sizeFactor =\n      betRatio <= 1.2\n        ? Math.min(1.30, Math.max(0.62, 0.72 + 0.42 * Math.pow(betRatio, 0.7)))\n        : Math.min(1.75, 1.20 + 0.22 * Math.min(betRatio - 1.2, 2.5));\n    const maxFold = state.street !== \"Preflop\" && state.toCallBb > 0 ? 0.74 : 0.85;\n    let singleFold = Math.max(0.08, Math.min(maxFold, baseFold * sizeFactor));\n    if (state.street === \"Preflop\") singleFold = Math.min(0.85, singleFold * 1.08);\n    return Math.max(0.03, Math.min(0.90, Math.pow(singleFold, opps.length)));\n  }\n\n  function recommendActions(state, equity, oppRanges, primaryCombos) {\n    const pot = Math.max(0.01, state.potBb);\n    const toCall = Math.max(0, state.toCallBb);\n    const effStack = Math.max(0, state.effectiveStackBb);\n    const eq = equity.equityPct / 100;\n    const isPostflop = state.street !== \"Preflop\";\n    const ip = isHeroIP(state);\n\n    const actualCall = Math.min(toCall, effStack);\n    const potOddsPct = actualCall > 0 ? (actualCall / (pot + actualCall)) * 100 : 0;\n    const spr = pot > 0 ? effStack / pot : 0;\n    const mdfPct = actualCall > 0 ? (pot / (pot + actualCall)) * 100 : 100;\n\n    const actions = [];\n\n    if (actualCall > 0) {\n      actions.push({\n        actionKey: \"FOLD\",\n        label: \"\u68c4\u724c (Fold)\",\n        betSizeBb: 0,\n        evBb: 0,\n        evRawBb: 0,\n        winVsContinuePct: 0,\n        foldEquityPct: 0,\n        breakEvenFoldPct: null,\n        isBest: false,\n        note: \"\u653e\u68c4\u76ee\u524d\u5e95\u6c60\uff0c\u6b62\u640d EV = 0.00 BB\u3002\",\n      });\n\n      const netPotCall = applyRake(pot + actualCall, state.rakePct, state.rakeCapBb, isPostflop);\n      const evRaw = eq * netPotCall - actualCall;\n      let impAdj = 0;\n      if (state.includeImpliedOdds && state.street !== \"River\") {\n        const remStack = Math.max(0, effStack - actualCall);\n        if (equity.outs && equity.outs.totalOuts >= 4 && eq < 0.58 && spr >= 1.5) {\n          const hitProb = equity.outs.turnHitPct / 100;\n          const potExtra = Math.min(remStack * 0.22, pot * 0.40);\n          impAdj += hitProb * potExtra * (ip ? 1.05 : 0.85);\n        }\n        impAdj += ip ? pot * 0.025 * eq : -pot * 0.04 * (1 - Math.abs(2 * eq - 1));\n      }\n      const evCall = evRaw + impAdj;\n      const callLabel = actualCall >= effStack - 1e-4 ? \"\u8ddf\u6ce8 All-In (Call)\" : `\u8ddf\u6ce8 (Call ${actualCall.toFixed(1)} BB)`;\n      actions.push({\n        actionKey: \"CALL\",\n        label: callLabel,\n        betSizeBb: actualCall,\n        evBb: evCall,\n        evRawBb: evRaw,\n        winVsContinuePct: equity.equityPct,\n        foldEquityPct: 0,\n        breakEvenFoldPct: null,\n        isBest: false,\n        note: `\u9700\u52dd\u7387 ${potOddsPct.toFixed(1)}%\uff0c\u771f\u5be6\u52dd\u7387 ${equity.equityPct.toFixed(1)}%` +\n          (Math.abs(impAdj) >= 0.05 ? `\uff08\u96b1\u542b/\u4f4d\u7f6e\u8abf\u6574 ${impAdj >= 0 ? \"+\" : \"\"}${impAdj.toFixed(2)} BB\uff09` : \"\"),\n      });\n    } else {\n      const netPotCheck = applyRake(pot, state.rakePct, state.rakeCapBb, isPostflop);\n      const eqr = !state.includeImpliedOdds || state.street === \"River\" ? 1.0 : (ip ? 1.03 : 0.92);\n      const evRaw = eq * netPotCheck;\n      const evCheck = Math.min(netPotCheck, evRaw * eqr);\n      actions.push({\n        actionKey: \"CHECK\",\n        label: \"\u904e\u724c (Check)\",\n        betSizeBb: 0,\n        evBb: evCheck,\n        evRawBb: evRaw,\n        winVsContinuePct: equity.equityPct,\n        foldEquityPct: 0,\n        breakEvenFoldPct: null,\n        isBest: false,\n        note: `\u514d\u8cbb\u770b\u4e0b\u4e00\u5f35\u724c\uff0f\u6524\u724c\uff08\u4f4d\u7f6e\u5be6\u73fe\u7387 ${(eqr * 100).toFixed(0)}%\uff09\u3002`,\n      });\n    }\n\n    if (effStack > actualCall + 0.01) {\n      const candidates = [];\n      if (actualCall === 0) {\n        for (const [key, lbl, mult] of [\n          [\"BET_33\", \"\u4e0b\u6ce8 33% \u6c60\", 0.33],\n          [\"BET_50\", \"\u4e0b\u6ce8 50% \u6c60\", 0.50],\n          [\"BET_75\", \"\u4e0b\u6ce8 75% \u6c60\", 0.75],\n          [\"BET_100\", \"\u4e0b\u6ce8 100% \u6c60\", 1.00],\n        ]) {\n          const sz = Math.round(pot * mult * 100) / 100;\n          if (sz >= 0.5 && sz < effStack - 0.1) candidates.push([key, `${lbl} (${sz.toFixed(1)} BB)`, sz]);\n        }\n        candidates.push([\"ALL_IN\", `\u5168\u4e0b All-In (${effStack.toFixed(1)} BB)`, effStack]);\n      } else {\n        const minR = Math.min(effStack, Math.round(actualCall * 2.5 * 100) / 100);\n        const potR = Math.min(effStack, Math.round((pot + 2 * actualCall) * 100) / 100);\n        if (minR < effStack - 0.1) candidates.push([\"RAISE_25X\", `\u52a0\u6ce8 2.5x (${minR.toFixed(1)} BB)`, minR]);\n        if (potR > minR + 0.5 && potR < effStack - 0.1) candidates.push([\"RAISE_POT\", `\u6eff\u6c60\u52a0\u6ce8 (${potR.toFixed(1)} BB)`, potR]);\n        candidates.push([\"ALL_IN\", `\u52a0\u6ce8\u5168\u4e0b All-In (${effStack.toFixed(1)} BB)`, effStack]);\n      }\n\n      const seenSizes = [];\n      for (const [key, lbl, betSz] of candidates) {\n        if (seenSizes.some(s => Math.abs(betSz - s) < 0.25)) continue;\n        seenSizes.push(betSz);\n\n        const addedPressure = Math.max(0.1, betSz - actualCall);\n        const foldProb = estimateFoldEquity(state, addedPressure, state.foldOverridePct);\n        let eqVsContPct = equity.equityPct;\n        if (primaryCombos.length && foldProb > 0.05) {\n          const contCombos = filterContinuingRange(primaryCombos, state.boardCards, Math.max(0.06, 1 - foldProb));\n          if (contCombos.length) {\n            eqVsContPct = analyzeEquityAndOuts(state.heroCards, state.boardCards, oppRanges, 2500, false, contCombos).equityPct;\n          }\n        }\n        const eqVsCont = eqVsContPct / 100;\n        const potIfFold = applyRake(pot, state.rakePct, state.rakeCapBb, isPostflop);\n        const oppAdd = Math.max(0, betSz - actualCall);\n        const netPotCalled = applyRake(pot + betSz + oppAdd, state.rakePct, state.rakeCapBb, true);\n        const evCalled = eqVsCont * netPotCalled - betSz;\n        const evRaw = foldProb * potIfFold + (1 - foldProb) * evCalled;\n        let aggAdj = 0;\n        if (state.includeImpliedOdds && state.street !== \"River\" && betSz < effStack) {\n          aggAdj = pot * (ip ? 0.015 : -0.01);\n        }\n        const evBet = evRaw + aggAdj;\n        const beFold = potIfFold + betSz > 0 ? (betSz / (potIfFold + betSz)) * 100 : 0;\n\n        actions.push({\n          actionKey: key,\n          label: lbl,\n          betSizeBb: betSz,\n          evBb: evBet,\n          evRawBb: evRaw,\n          winVsContinuePct: eqVsContPct,\n          foldEquityPct: foldProb * 100,\n          breakEvenFoldPct: beFold,\n          isBest: false,\n          note: `\u68c4\u724c\u7387 ${(foldProb * 100).toFixed(0)}%\uff5c\u88ab\u8ddf\u6ce8\u52dd\u7387 ${eqVsContPct.toFixed(1)}%\uff5c\u640d\u76ca\u5169\u5e73\u68c4\u724c\u7387 ${beFold.toFixed(0)}%`,\n        });\n      }\n    }\n\n    actions.sort((a, b) => {\n      const diff = Math.round(b.evBb * 1000) - Math.round(a.evBb * 1000);\n      return diff !== 0 ? diff : a.betSizeBb - b.betSizeBb;\n    });\n    if (actions.length) actions[0].isBest = true;\n\n    const best = actions[0];\n    const posText = ip ? \"\u6709\u5229\u4f4d\u7f6e (IP)\" : \"\u4e0d\u5229\u4f4d\u7f6e (OOP)\";\n    const parts = [\n      `\u4f4d\u65bc ${state.street}\uff08${posText}\uff09\uff0cSPR = ${spr.toFixed(2)}\uff0cHero \u52dd\u7387 ${equity.equityPct.toFixed(1)}%\u3002`,\n    ];\n    if (toCall > 0) {\n      const edge = equity.equityPct - potOddsPct;\n      parts.push(`\u5e95\u6c60\u8ce0\u7387\u9580\u6abb ${potOddsPct.toFixed(1)}%\uff08\u52dd\u7387${edge >= 0 ? \"\u9ad8\u65bc\" : \"\u4f4e\u65bc\"}\u9580\u6abb ${Math.abs(edge).toFixed(1)}%\uff09\u3002`);\n    }\n    if (equity.outs && equity.outs.totalOuts > 0) {\n      parts.push(`\u5171\u6709 ${equity.outs.totalOuts} \u5f35\u88dc\u724c\uff08\u4e0b\u5f35\u547d\u4e2d\u7387 ${equity.outs.turnHitPct.toFixed(1)}%\uff09\u3002`);\n    }\n    parts.push(`\u63a8\u85a6\u6700\u4f73\u6253\u6cd5\uff1a\u3010${best.label}\u3011\uff0c\u9810\u671f EV = ${best.evBb >= 0 ? \"+\" : \"\"}${best.evBb.toFixed(2)} BB\u3002`);\n\n    return { actions, bestAction: best, potOddsPct, spr, mdfPct, summaryZh: parts.join(\" \") };\n  }\n\n  function stratifyCombos(combos, maxN) {\n    if (combos.length <= maxN) return combos;\n    const out = [];\n    const step = combos.length / maxN;\n    for (let i = 0; i < maxN; i++) out.push(combos[Math.floor(i * step)]);\n    return out;\n  }\n\n  function buildOutcomeTree(state, equity, primaryCombos) {\n    const hero = state.heroCards;\n    const board = state.boardCards;\n    const dead = new Set([...hero, ...board]);\n    const remDeck = [];\n    for (let c = 0; c < 52; c++) if (!dead.has(c)) remDeck.push(c);\n\n    if (state.street === \"River\" || board.length === 5) {\n      const hs = evaluateCards([...hero, ...board]);\n      let w = 0, t = 0, l = 0;\n      for (const [v0, v1] of primaryCombos) {\n        const vs = evaluateCards([v0, v1, ...board]);\n        if (hs > vs) w++; else if (hs === vs) t++; else l++;\n      }\n      const tot = Math.max(1, w + t + l);\n      const children = [];\n      if (w) children.push({ id: \"r_w\", title: \"\u9818\u5148\u7d44\u5408 (Hero \u52dd)\", subtitle: `${w}/${tot} \u7d44`, branchProbPct: (w / tot) * 100, winPct: 100, children: [] });\n      if (t) children.push({ id: \"r_t\", title: \"\u5e73\u624b\u7d44\u5408 (Chop)\", subtitle: `${t}/${tot} \u7d44`, branchProbPct: (t / tot) * 100, winPct: 50, children: [] });\n      if (l) children.push({ id: \"r_l\", title: \"\u843d\u5f8c\u7d44\u5408 (Hero \u6557)\", subtitle: `${l}/${tot} \u7d44`, branchProbPct: (l / tot) * 100, winPct: 0, children: [] });\n      return { id: \"out_root\", title: \"\u6cb3\u724c\u6524\u724c\u52dd\u7387\u5206\u652f (River)\", subtitle: `\u7e3d\u52dd\u7387 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };\n    }\n\n    if (state.street === \"Turn\" || board.length === 4) {\n      const combos = stratifyCombos(primaryCombos, 140);\n      const [h0, h1] = hero;\n      const [b0, b1, b2, b3] = board;\n      const buckets = { crush: [], ahead: [], close: [], behind: [] };\n      for (const rCard of remDeck) {\n        const hs = evaluateCards([h0, h1, b0, b1, b2, b3, rCard]);\n        const hCat = scoreCategory(hs);\n        let w = 0, ti = 0, tot = 0;\n        for (const [v0, v1] of combos) {\n          if (v0 === rCard || v1 === rCard) continue;\n          const vs = evaluateCards([v0, v1, b0, b1, b2, b3, rCard]);\n          if (hs > vs) w++; else if (hs === vs) ti++;\n          tot++;\n        }\n        const wp = tot ? ((w + 0.5 * ti) / tot) * 100 : 50;\n        if (wp >= 80) buckets.crush.push([rCard, wp, hCat]);\n        else if (wp >= 50) buckets.ahead.push([rCard, wp, hCat]);\n        else if (wp >= 20) buckets.close.push([rCard, wp, hCat]);\n        else buckets.behind.push([rCard, wp, hCat]);\n      }\n      const totCards = Math.max(1, remDeck.length);\n      const children = [];\n      for (const [k, title] of [\n        [\"crush\", \"\u5f37\u52e2\u5fc5\u52dd\u6cb3\u724c (\u226580%)\"],\n        [\"ahead\", \"\u512a\u52e2\u9818\u5148\u6cb3\u724c (50~80%)\"],\n        [\"close\", \"\u908a\u7de3\u6293\u8a50\u6cb3\u724c (20~50%)\"],\n        [\"behind\", \"\u5371\u96aa\u843d\u5f8c\u6cb3\u724c (<20%)\"],\n      ]) {\n        const items = buckets[k].sort((a, b) => b[1] - a[1]);\n        if (!items.length) continue;\n        const avgW = items.reduce((s, x) => s + x[1], 0) / items.length;\n        const sampleTxt = items.slice(0, 6).map(x => cardToPretty(x[0])).join(\" \");\n        children.push({\n          id: \"t_\" + k,\n          title,\n          subtitle: `${items.length} \u5f35 (${sampleTxt}${items.length > 6 ? \"...\" : \"\"})`,\n          branchProbPct: (items.length / totCards) * 100,\n          winPct: avgW,\n          children: items.slice(0, 4).map(([rc, rw, rcat]) => ({\n            id: `t_${k}_${rc}`,\n            title: `\u6cb3\u724c ${cardToPretty(rc)} (${HAND_CATEGORY_NAMES_ZH[rcat]})`,\n            subtitle: `\u55ae\u5f35\u6a5f\u7387 ${((1 / totCards) * 100).toFixed(1)}%`,\n            branchProbPct: (1 / items.length) * 100,\n            winPct: rw,\n            children: [],\n          })),\n        });\n      }\n      return { id: \"out_root\", title: \"Turn \u2192 River \u5f8c\u7e8c\u52dd\u7387\u6a39\", subtitle: `\u7aae\u8209 ${remDeck.length} \u5f35\u6cb3\u724c\uff5c\u7576\u524d\u52dd\u7387 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };\n    }\n\n    if (state.street === \"Flop\" || board.length === 3) {\n      const combos = stratifyCombos(primaryCombos, 75);\n      const [h0, h1] = hero;\n      const [b0, b1, b2] = board;\n      const curCat = scoreCategory(evaluateCards([h0, h1, b0, b1, b2]));\n      const hRanks = new Set([h0 >> 2, h1 >> 2]);\n      const buckets = { upgrade: [], good: [], neutral: [], scare: [] };\n\n      for (const tCard of remDeck) {\n        const newCat = scoreCategory(evaluateCards([h0, h1, b0, b1, b2, tCard]));\n        const rivers = remDeck.filter(c => c !== tCard);\n        const step = Math.max(1, Math.floor(rivers.length / 12));\n        let w = 0, ti = 0, tot = 0;\n        for (let ri = 0; ri < rivers.length; ri += step) {\n          const rCard = rivers[ri];\n          const hs = evaluateCards([h0, h1, b0, b1, b2, tCard, rCard]);\n          for (const [v0, v1] of combos) {\n            if (v0 === tCard || v1 === tCard || v0 === rCard || v1 === rCard) continue;\n            const vs = evaluateCards([v0, v1, b0, b1, b2, tCard, rCard]);\n            if (hs > vs) w++; else if (hs === vs) ti++;\n            tot++;\n          }\n        }\n        const tw = tot ? ((w + 0.5 * ti) / tot) * 100 : equity.equityPct;\n        const isHeroUp = newCat > curCat && (hRanks.has(tCard >> 2) || newCat >= 4);\n        if (isHeroUp && tw >= 55) buckets.upgrade.push([tCard, tw, newCat]);\n        else if (tw >= Math.max(55, equity.equityPct + 5)) buckets.good.push([tCard, tw, newCat]);\n        else if (tw >= Math.max(28, equity.equityPct - 10)) buckets.neutral.push([tCard, tw, newCat]);\n        else buckets.scare.push([tCard, tw, newCat]);\n      }\n\n      const totCards = Math.max(1, remDeck.length);\n      const children = [];\n      for (const [k, title] of [\n        [\"upgrade\", \"\u5f37\u529b\u547d\u4e2d\u88dc\u724c (\u6210\u5f37\u724c/\u807d\u724c\u5be6\u73fe)\"],\n        [\"good\", \"\u6709\u5229\u8f49\u724c (\u7dad\u6301\u6216\u64f4\u5927\u9818\u5148)\"],\n        [\"neutral\", \"\u5b89\u5168\u904e\u6e21\u5f35 / \u807d\u724c\u5ef6\u7e8c\"],\n        [\"scare\", \"\u5a01\u8105\u5f35 / \u7a7a\u767d\u5f35 (\u52dd\u7387\u4e0b\u6ed1)\"],\n      ]) {\n        const items = buckets[k].sort((a, b) => b[1] - a[1]);\n        if (!items.length) continue;\n        const avgW = items.reduce((s, x) => s + x[1], 0) / items.length;\n        const sampleTxt = items.slice(0, 6).map(x => cardToPretty(x[0])).join(\" \");\n        children.push({\n          id: \"f_\" + k,\n          title,\n          subtitle: `${items.length} \u5f35 (${sampleTxt}${items.length > 6 ? \"...\" : \"\"})`,\n          branchProbPct: (items.length / totCards) * 100,\n          winPct: avgW,\n          children: items.slice(0, 4).map(([tc, tw, tcat]) => ({\n            id: `f_${k}_${tc}`,\n            title: `\u8f49\u724c ${cardToPretty(tc)} (${HAND_CATEGORY_NAMES_ZH[tcat]})`,\n            subtitle: `\u6a5f\u7387 ${((1 / totCards) * 100).toFixed(1)}% \u2192 River \u52dd\u7387 ${tw.toFixed(1)}%`,\n            branchProbPct: (1 / items.length) * 100,\n            winPct: tw,\n            children: [],\n          })),\n        });\n      }\n      return { id: \"out_root\", title: \"Flop \u2192 Turn \u2192 River \u52dd\u7387\u5206\u652f\u6a39\", subtitle: `\u6383\u63cf ${remDeck.length} \u5f35\u8f49\u724c\uff5c\u7576\u524d\u52dd\u7387 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };\n    }\n\n    // Preflop -> Flop texture branches\n    const combos = stratifyCombos(primaryCombos, 80);\n    const [h0, h1] = hero;\n    const hr0 = h0 >> 2, hr1 = h1 >> 2, hs0 = h0 & 3, hs1 = h1 & 3;\n    const bucketWins = { monster: [], top_pair: [], draw: [], mid_pair: [], miss: [] };\n    const bucketSample = {};\n    const trials = 300;\n    for (let t = 0; t < trials; t++) {\n      // Sample 3 distinct board cards\n      const b = [];\n      const bSet = new Set();\n      while (b.length < 3) {\n        const c = remDeck[(Math.random() * remDeck.length) | 0];\n        if (!bSet.has(c)) { bSet.add(c); b.push(c); }\n      }\n      const bRanks = b.map(c => c >> 2);\n      const bSuits = b.map(c => c & 3);\n      const cat = scoreCategory(evaluateCards([h0, h1, ...b]));\n      const maxBR = Math.max(...bRanks);\n      const hasFD = (hs0 === hs1 && bSuits.filter(s => s === hs0).length >= 2) ||\n        bSuits.filter(s => s === hs0).length >= 3 || bSuits.filter(s => s === hs1).length >= 3;\n\n      let key = \"miss\";\n      if (cat >= 2 && (bRanks.includes(hr0) || bRanks.includes(hr1) || cat >= 4)) key = \"monster\";\n      else if (cat === 1 && ((hr0 === hr1 && hr0 > maxBR) || hr0 === maxBR || hr1 === maxBR)) key = \"top_pair\";\n      else if (hasFD) key = \"draw\";\n      else if (cat === 1) key = \"mid_pair\";\n\n      let w = 0, ti = 0, tot = 0;\n      for (let r = 0; r < 10; r++) {\n        const [v0, v1] = combos[(Math.random() * combos.length) | 0];\n        if (bSet.has(v0) || bSet.has(v1)) continue;\n        let tc = -1, rc = -1;\n        while (tc < 0) {\n          const cand = remDeck[(Math.random() * remDeck.length) | 0];\n          if (!bSet.has(cand) && cand !== v0 && cand !== v1) tc = cand;\n        }\n        while (rc < 0) {\n          const cand = remDeck[(Math.random() * remDeck.length) | 0];\n          if (!bSet.has(cand) && cand !== v0 && cand !== v1 && cand !== tc) rc = cand;\n        }\n        const hs = evaluateCards([h0, h1, ...b, tc, rc]);\n        const vs = evaluateCards([v0, v1, ...b, tc, rc]);\n        if (hs > vs) w++; else if (hs === vs) ti++;\n        tot++;\n      }\n      const eq = tot ? ((w + 0.5 * ti) / tot) * 100 : equity.equityPct;\n      bucketWins[key].push(eq);\n      if (!bucketSample[key]) bucketSample[key] = b;\n    }\n\n    const totalN = Math.max(1, Object.values(bucketWins).reduce((s, arr) => s + arr.length, 0));\n    const children = [];\n    for (const [k, title] of [\n      [\"monster\", \"\u5f37\u6210\u724c (\u5169\u5c0d/\u4e09\u689d/\u9806/\u540c\u82b1)\"],\n      [\"top_pair\", \"\u8d85\u5c0d / \u64ca\u4e2d\u9802\u5c0d\"],\n      [\"draw\", \"\u540c\u82b1\u807d\u724c (Flush Draw)\"],\n      [\"mid_pair\", \"\u4e2d\u4f4e\u5c0d\u5b50\"],\n      [\"miss\", \"\u9ad8\u5f35\u672a\u4e2d (Air / Overcards)\"],\n    ]) {\n      const vals = bucketWins[k];\n      if (!vals.length) continue;\n      const avgW = vals.reduce((s, x) => s + x, 0) / vals.length;\n      const samp = (bucketSample[k] || []).map(cardToPretty).join(\" \");\n      children.push({\n        id: \"pre_\" + k,\n        title,\n        subtitle: `\u7bc4\u4f8b [${samp}]\uff5c\u51fa\u73fe ${vals.length}/${totalN}`,\n        branchProbPct: (vals.length / totalN) * 100,\n        winPct: avgW,\n        children: [],\n      });\n    }\n    return { id: \"out_root\", title: \"Preflop \u2192 Flop \u843d\u5730\u52dd\u7387\u6a39\", subtitle: `\u7e3d\u7ffb\u524d\u52dd\u7387 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };\n  }\n\n  function buildDecisionTree(state, equity, actions, outcomeTree) {\n    const picked = [];\n    const seen = new Set();\n    for (const key of [\"FOLD\", \"CHECK\", \"CALL\"]) {\n      for (const a of actions) {\n        if (a.actionKey === key && !seen.has(key)) { picked.push(a); seen.add(key); }\n      }\n    }\n    for (const a of actions.filter(x => ![\"FOLD\", \"CHECK\", \"CALL\"].includes(x.actionKey)).slice(0, 2)) {\n      picked.push(a);\n    }\n    picked.sort((a, b) => b.evBb - a.evBb);\n\n    const children = picked.map((act, idx) => {\n      const node = {\n        id: `dec_${idx}_${act.actionKey}`,\n        title: act.label + (act.isBest ? \" \u2605\u6700\u4f73\" : \"\"),\n        subtitle: `EV: ${act.evBb >= 0 ? \"+\" : \"\"}${act.evBb.toFixed(2)} BB`,\n        branchProbPct: 100 / Math.max(1, picked.length),\n        winPct: act.winVsContinuePct,\n        evBb: act.evBb,\n        children: [],\n      };\n      if (act.actionKey === \"FOLD\") {\n        node.children.push({ id: `dec_${idx}_f`, title: \"\u68c4\u724c\u7d50\u675f\", subtitle: \"EV = 0.00 BB\", branchProbPct: 100, winPct: 0, children: [] });\n      } else if (act.actionKey === \"CHECK\" || act.actionKey === \"CALL\") {\n        node.children = outcomeTree.children.map((ch, ci) => ({ ...ch, id: `dec_${idx}_c_${ci}` }));\n      } else {\n        const fp = act.foldEquityPct;\n        node.children.push({ id: `dec_${idx}_vf`, title: \"\u5c0d\u624b\u68c4\u724c (Fold)\", subtitle: `\u76f4\u63a5\u8d0f\u5f97\u5e95\u6c60 ${state.potBb.toFixed(1)} BB`, branchProbPct: fp, winPct: 100, children: [] });\n        node.children.push({\n          id: `dec_${idx}_vc`,\n          title: \"\u5c0d\u624b\u8ddf\u6ce8 (Call)\",\n          subtitle: `\u5c0d\u6297\u7e8c\u6230\u7bc4\u570d\u52dd\u7387 ${act.winVsContinuePct.toFixed(1)}%`,\n          branchProbPct: Math.max(0, 100 - fp),\n          winPct: act.winVsContinuePct,\n          children: outcomeTree.children.map((ch, ci) => ({ ...ch, id: `dec_${idx}_vc_${ci}` })),\n        });\n      }\n      return node;\n    });\n\n    return {\n      id: \"dec_root\",\n      title: `${state.street} \u6c7a\u7b56\u7bc0\u9ede`,\n      subtitle: `\u5e95\u6c60 ${state.potBb.toFixed(1)} BB\uff5cHero \u52dd\u7387 ${equity.equityPct.toFixed(1)}%`,\n      branchProbPct: 100,\n      winPct: equity.equityPct,\n      children,\n    };\n  }\n\n  function analyzeTable(state, samples = 7500) {\n    const dead = new Set([...state.heroCards, ...state.boardCards]);\n    const opps = state.seats.filter(s => s.isActive && !s.isHero);\n    const oppRanges = opps.length\n      ? opps.map(s => (s.customRange && s.customRange.length ? s.customRange : (RANGE_PRESETS[s.archetype] || RANGE_PRESETS.TAG).hands))\n      : [RANGE_PRESETS.TAG.hands];\n    let primaryCombos = expandRangeCombos(oppRanges[0], dead);\n    if (!primaryCombos.length) primaryCombos = expandRangeCombos(RANGE_PRESETS.ANY.hands, dead);\n\n    const equity = analyzeEquityAndOuts(state.heroCards, state.boardCards, oppRanges, samples, true, primaryCombos);\n    const evRes = recommendActions(state, equity, oppRanges, primaryCombos);\n    const outcomeTree = buildOutcomeTree(state, equity, primaryCombos);\n    const decisionTree = buildDecisionTree(state, equity, evRes.actions, outcomeTree);\n\n    return {\n      equity,\n      actions: evRes.actions,\n      bestAction: evRes.bestAction,\n      potOddsPct: evRes.potOddsPct,\n      spr: evRes.spr,\n      mdfPct: evRes.mdfPct,\n      summaryZh: evRes.summaryZh,\n      outcomeTree,\n      decisionTree,\n    };\n  }\n\n  global.PokerEngine = {\n    RANK_CHARS,\n    SUIT_CHARS,\n    RANK_DISPLAY,\n    SUIT_SYMBOLS,\n    MATRIX_RANKS,\n    HAND_CATEGORY_NAMES_ZH,\n    POSITIONS_BY_COUNT,\n    CANONICAL_HANDS,\n    RANGE_PRESETS,\n    comboCountForHand,\n    topPercentMatrix,\n    canonicalHandName,\n    cardFromStr,\n    cardToStr,\n    cardToPretty,\n    parseCards,\n    evaluateCards,\n    scoreCategory,\n    analyzeTable,\n  };\n})(typeof self !== \"undefined\" ? self : window);\n\n\nself.onmessage = function (e) {\n  const { seq, state, samples } = e.data;\n  try {\n    const report = self.PokerEngine.analyzeTable(state, samples || 7500);\n    self.postMessage({ seq, report, error: null });\n  } catch (err) {\n    self.postMessage({ seq, report: null, error: String(err && err.message ? err.message : err) });\n  }\n};\n";
+</script>
+<script>
+/**
+ * Pure JavaScript Texas Hold'em Poker Engine (Zero external dependencies)
+ * Mirrors the Python poker_engine: bitmask 5-7 card evaluator, 169 ranges,
+ * Exact + Monte Carlo equity, Outs, Cash-Game EV recommender, and Win % Tree.
+ */
+(function (global) {
+  "use strict";
+
+  const RANK_CHARS = "23456789TJQKA";
+  const SUIT_CHARS = "shdc";
+  const RANK_DISPLAY = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+  const SUIT_SYMBOLS = ["♠", "♥", "♦", "♣"];
+  const MATRIX_RANKS = "AKQJT98765432";
+
+  const HAND_CATEGORY_NAMES_ZH = [
+    "高牌",
+    "一對",
+    "兩對",
+    "三條",
+    "順子",
+    "同花",
+    "葫蘆",
+    "鐵支 (四條)",
+    "同花順",
+  ];
+
+  const POSITIONS_BY_COUNT = {
+    2: ["BTN/SB", "BB"],
+    3: ["BTN", "SB", "BB"],
+    4: ["CO", "BTN", "SB", "BB"],
+    5: ["HJ", "CO", "BTN", "SB", "BB"],
+    6: ["UTG", "HJ", "CO", "BTN", "SB", "BB"],
+    7: ["UTG", "MP", "HJ", "CO", "BTN", "SB", "BB"],
+    8: ["UTG", "UTG+1", "MP", "HJ", "CO", "BTN", "SB", "BB"],
+    9: ["UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN", "SB", "BB"],
+  };
+
+  // Precomputed 13-bit lookup tables (0..8191)
+  const TABLE_SIZE = 1 << 13;
+  const POP13 = new Uint8Array(TABLE_SIZE);
+  const HIGHEST_BIT = new Int8Array(TABLE_SIZE);
+  const STRAIGHT_HIGH = new Int8Array(TABLE_SIZE);
+  const TOP2_SCORE = new Int32Array(TABLE_SIZE);
+  const TOP3_SCORE = new Int32Array(TABLE_SIZE);
+  const TOP5_SCORE = new Int32Array(TABLE_SIZE);
+
+  function computeStraightHigh(mask) {
+    for (let high = 12; high >= 4; high--) {
+      const seq = 0b11111 << (high - 4);
+      if ((mask & seq) === seq) return high;
+    }
+    if ((mask & 0b1000000001111) === 0b1000000001111) return 3;
+    return -1;
+  }
+
+  function computeTopK(mask, k) {
+    let score = 0;
+    let rem = mask;
+    for (let i = 0; i < k; i++) {
+      if (rem === 0) {
+        score <<= 4;
+        continue;
+      }
+      const hi = HIGHEST_BIT[rem];
+      score = (score << 4) | hi;
+      rem ^= 1 << hi;
+    }
+    return score;
+  }
+
+  for (let m = 0; m < TABLE_SIZE; m++) {
+    let cnt = 0;
+    let hi = -1;
+    let t = m;
+    for (let b = 0; b < 13; b++) {
+      if (t & 1) {
+        cnt++;
+        hi = b;
+      }
+      t >>= 1;
+    }
+    POP13[m] = cnt;
+    HIGHEST_BIT[m] = hi;
+    STRAIGHT_HIGH[m] = computeStraightHigh(m);
+  }
+  for (let m = 0; m < TABLE_SIZE; m++) {
+    TOP2_SCORE[m] = computeTopK(m, 2);
+    TOP3_SCORE[m] = computeTopK(m, 3);
+    TOP5_SCORE[m] = computeTopK(m, 5);
+  }
+
+  const CAT_SHIFT = 20;
+
+  function evaluateCards(cards) {
+    let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      const bit = 1 << (c >> 2);
+      const suit = c & 3;
+      if (suit === 0) s0 |= bit;
+      else if (suit === 1) s1 |= bit;
+      else if (suit === 2) s2 |= bit;
+      else s3 |= bit;
+    }
+
+    // 1. Flush / Straight Flush
+    const suits = [s0, s1, s2, s3];
+    for (let i = 0; i < 4; i++) {
+      const sm = suits[i];
+      if (POP13[sm] >= 5) {
+        const sf = STRAIGHT_HIGH[sm];
+        if (sf >= 0) return (8 << CAT_SHIFT) | sf;
+        return (5 << CAT_SHIFT) | TOP5_SCORE[sm];
+      }
+    }
+
+    const allRanks = s0 | s1 | s2 | s3;
+
+    // 2. Quads
+    const quads = s0 & s1 & s2 & s3;
+    if (quads) {
+      return (7 << CAT_SHIFT) | (HIGHEST_BIT[quads] << 4) | HIGHEST_BIT[allRanks ^ quads];
+    }
+
+    // 3. Multiplicity
+    const atLeast2 = (s0 & s1) | (s0 & s2) | (s0 & s3) | (s1 & s2) | (s1 & s3) | (s2 & s3);
+    const odd = s0 ^ s1 ^ s2 ^ s3;
+    const exact3 = odd & atLeast2;
+    const exact2 = atLeast2 & ~exact3;
+
+    // 4. Full House
+    if (exact3) {
+      const t1 = HIGHEST_BIT[exact3];
+      const pairCand = (exact3 ^ (1 << t1)) | exact2;
+      if (pairCand) {
+        return (6 << CAT_SHIFT) | (t1 << 4) | HIGHEST_BIT[pairCand];
+      }
+    }
+
+    // 5. Straight
+    const st = STRAIGHT_HIGH[allRanks];
+    if (st >= 0) return (4 << CAT_SHIFT) | st;
+
+    // 6. Trips
+    if (exact3) {
+      const t1 = HIGHEST_BIT[exact3];
+      const exact1 = odd & ~exact3;
+      return (3 << CAT_SHIFT) | (t1 << 8) | TOP2_SCORE[exact1];
+    }
+
+    // 7. Two Pair / One Pair
+    if (exact2) {
+      const p1 = HIGHEST_BIT[exact2];
+      const remPairs = exact2 ^ (1 << p1);
+      if (remPairs) {
+        const p2 = HIGHEST_BIT[remPairs];
+        const kicker = HIGHEST_BIT[allRanks ^ (1 << p1) ^ (1 << p2)];
+        return (2 << CAT_SHIFT) | (p1 << 8) | (p2 << 4) | kicker;
+      }
+      return (1 << CAT_SHIFT) | (p1 << 12) | TOP3_SCORE[odd];
+    }
+
+    // 8. High Card
+    return TOP5_SCORE[allRanks];
+  }
+
+  function scoreCategory(score) {
+    return score >> CAT_SHIFT;
+  }
+
+  function cardFromStr(text) {
+    const s = text.trim();
+    let rCh, sCh;
+    if (s.length === 3 && s.slice(0, 2) === "10") {
+      rCh = "T";
+      sCh = s[2].toLowerCase();
+    } else if (s.length === 2) {
+      rCh = s[0].toUpperCase();
+      sCh = s[1].toLowerCase();
+    } else {
+      throw new Error("Invalid card: " + text);
+    }
+    const r = RANK_CHARS.indexOf(rCh);
+    const st = SUIT_CHARS.indexOf(sCh);
+    if (r < 0 || st < 0) throw new Error("Invalid card: " + text);
+    return (r << 2) | st;
+  }
+
+  function cardToStr(c) {
+    return RANK_CHARS[c >> 2] + SUIT_CHARS[c & 3];
+  }
+
+  function cardToPretty(c) {
+    return RANK_DISPLAY[c >> 2] + SUIT_SYMBOLS[c & 3];
+  }
+
+  function parseCards(text) {
+    const cleaned = (text || "").trim();
+    if (!cleaned) return [];
+    return cleaned.split(/\s+/).map(cardFromStr);
+  }
+
+  // Canonical 169 hands
+  function canonicalHandName(row, col) {
+    const r1 = MATRIX_RANKS[row];
+    const r2 = MATRIX_RANKS[col];
+    if (row === col) return r1 + r2;
+    if (row < col) return r1 + r2 + "s";
+    return r2 + r1 + "o";
+  }
+
+  const CANONICAL_HANDS = [];
+  for (let r = 0; r < 13; r++) {
+    for (let c = 0; c < 13; c++) {
+      CANONICAL_HANDS.push(canonicalHandName(r, c));
+    }
+  }
+
+  const HAND_RANKING_169 = [
+    "AA","KK","QQ","JJ","AKs","TT","AQs","AJs","KQs","AKo",
+    "99","ATs","KJs","QJs","JTs","AQo","88","KTs","QTs","A9s",
+    "AJo","KQo","T9s","77","A8s","K9s","Q9s","J9s","A5s","ATo",
+    "KJo","98s","A7s","A4s","66","QJo","K8s","A6s","A3s","T8s",
+    "87s","KTo","J8s","Q8s","A2s","55","97s","JTo","QTo","K7s",
+    "76s","K6s","A9o","T7s","86s","K5s","44","65s","Q7s","J7s",
+    "K4s","K9o","Q9o","A8o","54s","96s","T9o","K3s","75s","33",
+    "Q6s","J9o","K2s","64s","A5o","A7o","Q5s","85s","22","T6s",
+    "Q4s","53s","A4o","98o","J6s","74s","A6o","Q3s","43s","J5s",
+    "87o","A3o","T8o","Q2s","63s","95s","J4s","A2o","52s","K8o",
+    "J3s","84s","76o","J2s","T5s","Q8o","J8o","97o","42s","73s",
+    "K7o","T4s","65o","T3s","62s","86o","94s","K6o","T2s","32s",
+    "54o","93s","K5o","92s","75o","83s","T7o","96o","K4o","Q7o",
+    "82s","64o","J7o","K3o","Q6o","72s","85o","53o","K2o","Q5o",
+    "T6o","74o","Q4o","43o","J6o","63o","95o","Q3o","52o","J5o",
+    "84o","Q2o","J4o","42o","T5o","73o","J3o","94o","62o","T4o",
+    "J2o","32o","83o","T3o","93o","72o","T2o","92o","82o"
+  ];
+
+  const HAND_STRENGTH_IDX = {};
+  HAND_RANKING_169.forEach((h, i) => { HAND_STRENGTH_IDX[h] = i; });
+
+  function comboCountForHand(h) {
+    if (h.length === 2) return 6;
+    return h[2] === "s" ? 4 : 12;
+  }
+
+  function topPercentMatrix(pct) {
+    if (pct <= 0) return [];
+    if (pct >= 100) return CANONICAL_HANDS.slice();
+    const target = 1326 * (pct / 100);
+    let acc = 0;
+    const out = [];
+    for (const h of HAND_RANKING_169) {
+      out.push(h);
+      acc += comboCountForHand(h);
+      if (acc >= target) break;
+    }
+    return out;
+  }
+
+  const RANGE_PRESETS = {
+    ANY: { key: "ANY", nameZh: "隨機手牌 (100%)", defaultFold: 42, hands: CANONICAL_HANDS.slice() },
+    FISH: { key: "FISH", nameZh: "跟注站 / 鬆弱 (~45%)", defaultFold: 28, hands: topPercentMatrix(45) },
+    LAG: { key: "LAG", nameZh: "鬆兇型 LAG (~28%)", defaultFold: 44, hands: topPercentMatrix(28) },
+    TAG: { key: "TAG", nameZh: "緊兇型 TAG (~18%)", defaultFold: 48, hands: topPercentMatrix(18) },
+    NIT: { key: "NIT", nameZh: "極緊 / 岩石 (~9%)", defaultFold: 56, hands: topPercentMatrix(9) },
+    THREE_BET: {
+      key: "THREE_BET",
+      nameZh: "3-Bet 強範圍 (~7%)",
+      defaultFold: 38,
+      hands: ["AA","KK","QQ","JJ","TT","99","AKs","AQs","AJs","ATs","KQs","KJs","QJs","A5s","A4s","AKo","AQo"],
+    },
+  };
+
+  function handToCanonical(c1, c2) {
+    let r1 = c1 >> 2, s1 = c1 & 3;
+    let r2 = c2 >> 2, s2 = c2 & 3;
+    if (r1 === r2) return RANK_CHARS[r1] + RANK_CHARS[r1];
+    if (r1 < r2) { const tmp = r1; r1 = r2; r2 = tmp; }
+    return RANK_CHARS[r1] + RANK_CHARS[r2] + (s1 === s2 ? "s" : "o");
+  }
+
+  function comboStrengthPercentile(c1, c2) {
+    const idx = HAND_STRENGTH_IDX[handToCanonical(c1, c2)];
+    return ((idx === undefined ? 168 : idx) / 168) * 100;
+  }
+
+  function expandRangeCombos(hands, deadSet) {
+    const result = [];
+    const seen = new Set();
+    for (const h of hands) {
+      const r1 = RANK_CHARS.indexOf(h[0]);
+      const r2 = RANK_CHARS.indexOf(h[1]);
+      if (h.length === 2) {
+        for (let s1 = 0; s1 < 4; s1++) {
+          for (let s2 = s1 + 1; s2 < 4; s2++) {
+            const c1 = (r1 << 2) | s1;
+            const c2 = (r2 << 2) | s2;
+            if (deadSet.has(c1) || deadSet.has(c2)) continue;
+            const key = c1 < c2 ? c1 * 52 + c2 : c2 * 52 + c1;
+            if (!seen.has(key)) { seen.add(key); result.push([c1, c2]); }
+          }
+        }
+      } else if (h[2] === "s") {
+        for (let s = 0; s < 4; s++) {
+          const c1 = (r1 << 2) | s;
+          const c2 = (r2 << 2) | s;
+          if (deadSet.has(c1) || deadSet.has(c2)) continue;
+          const key = c1 < c2 ? c1 * 52 + c2 : c2 * 52 + c1;
+          if (!seen.has(key)) { seen.add(key); result.push([c1, c2]); }
+        }
+      } else {
+        for (let s1 = 0; s1 < 4; s1++) {
+          for (let s2 = 0; s2 < 4; s2++) {
+            if (s1 === s2) continue;
+            const c1 = (r1 << 2) | s1;
+            const c2 = (r2 << 2) | s2;
+            if (deadSet.has(c1) || deadSet.has(c2)) continue;
+            const key = c1 < c2 ? c1 * 52 + c2 : c2 * 52 + c1;
+            if (!seen.has(key)) { seen.add(key); result.push([c1, c2]); }
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  function filterContinuingRange(combos, boardCards, continueFrac) {
+    if (!combos.length) return [];
+    const frac = Math.max(0.05, Math.min(1.0, continueFrac));
+    const keepN = Math.max(1, Math.round(combos.length * frac));
+    if (keepN >= combos.length) return combos.slice();
+
+    if (boardCards.length === 5) {
+      return combos
+        .slice()
+        .sort((a, b) => {
+          const sa = evaluateCards([a[0], a[1], ...boardCards]);
+          const sb = evaluateCards([b[0], b[1], ...boardCards]);
+          if (sb !== sa) return sb - sa;
+          return comboStrengthPercentile(a[0], a[1]) - comboStrengthPercentile(b[0], b[1]);
+        })
+        .slice(0, keepN);
+    }
+
+    if (boardCards.length >= 3) {
+      const bRanks = boardCards.map(c => c >> 2);
+      const bSuits = boardCards.map(c => c & 3);
+      const suitCnt = [0, 0, 0, 0];
+      bSuits.forEach(s => { suitCnt[s]++; });
+
+      const scoreCombo = (cb) => {
+        const c1 = cb[0], c2 = cb[1];
+        const r1 = c1 >> 2, s1 = c1 & 3;
+        const r2 = c2 >> 2, s2 = c2 & 3;
+        let sc = 100 - comboStrengthPercentile(c1, c2);
+        if (r1 === r2) {
+          sc += 65 + r1 * 2.5;
+          if (bRanks.includes(r1)) sc += 120;
+        }
+        if (bRanks.includes(r1)) sc += 55 + r1 * 1.5;
+        if (bRanks.includes(r2)) sc += 45 + r2 * 1.2;
+        if (s1 === s2 && suitCnt[s1] >= 2) sc += 38;
+        else if (suitCnt[s1] >= 3 || suitCnt[s2] >= 3) sc += 18;
+        return sc;
+      };
+      return combos.slice().sort((a, b) => scoreCombo(b) - scoreCombo(a)).slice(0, keepN);
+    }
+
+    return combos
+      .slice()
+      .sort((a, b) => comboStrengthPercentile(a[0], a[1]) - comboStrengthPercentile(b[0], b[1]))
+      .slice(0, keepN);
+  }
+
+  function analyzeOuts(heroCards, boardCards) {
+    if (heroCards.length !== 2 || (boardCards.length !== 3 && boardCards.length !== 4)) {
+      return null;
+    }
+    const used = new Set([...heroCards, ...boardCards]);
+    const rem = [];
+    for (let c = 0; c < 52; c++) if (!used.has(c)) rem.push(c);
+    const remCount = rem.length;
+    if (!remCount) return null;
+
+    const heroRanks = new Set(heroCards.map(c => c >> 2));
+    const curScore = evaluateCards([...heroCards, ...boardCards]);
+    const curCat = scoreCategory(curScore);
+    const byLabel = {};
+    const outCards = [];
+
+    for (const nxt of rem) {
+      const nxtRank = nxt >> 2;
+      const newScore = evaluateCards([...heroCards, ...boardCards, nxt]);
+      const newCat = scoreCategory(newScore);
+      const isHeroRank = heroRanks.has(nxtRank);
+      let label = null;
+      if (newCat > curCat && (isHeroRank || newCat >= 4)) {
+        label = HAND_CATEGORY_NAMES_ZH[newCat];
+      } else if (newCat === curCat && curCat === 1 && isHeroRank && newScore > curScore) {
+        label = "強化對子";
+      }
+      if (label) {
+        outCards.push({ card: nxt, newCategory: newCat, label });
+        if (!byLabel[label]) byLabel[label] = [];
+        byLabel[label].push(nxt);
+      }
+    }
+
+    const totalOuts = outCards.length;
+    const turnHitPct = (totalOuts / remCount) * 100;
+    let riverHitPct = turnHitPct;
+    if (boardCards.length === 3 && remCount >= 2) {
+      const missBoth = ((remCount - totalOuts) / remCount) * ((remCount - 1 - totalOuts) / (remCount - 1));
+      riverHitPct = (1 - missBoth) * 100;
+    }
+    return { totalOuts, cards: outCards, byLabel, turnHitPct, riverHitPct };
+  }
+
+  function analyzeEquityAndOuts(heroCards, boardCards, oppRanges, samples = 8000, computeOuts = true, preCombos = null) {
+    const dead = new Set([...heroCards, ...boardCards]);
+    const remDeck = [];
+    for (let c = 0; c < 52; c++) if (!dead.has(c)) remDeck.push(c);
+
+    const ranges = oppRanges && oppRanges.length ? oppRanges : [RANGE_PRESETS.TAG.hands];
+    const expandedOpps = ranges.map((rng, idx) => {
+      if (idx === 0 && preCombos) {
+        const filtered = preCombos.filter(cb => !dead.has(cb[0]) && !dead.has(cb[1]));
+        if (filtered.length) return filtered;
+      }
+      const cbs = expandRangeCombos(rng, dead);
+      return cbs.length ? cbs : expandRangeCombos(RANGE_PRESETS.ANY.hands, dead);
+    });
+
+    const primaryCombos = expandedOpps[0];
+    const outs = computeOuts ? analyzeOuts(heroCards, boardCards) : null;
+    const need = 5 - boardCards.length;
+    const h0 = heroCards[0], h1 = heroCards[1];
+
+    // Exact enumeration for River or small Turn
+    if (expandedOpps.length === 1 && (need === 0 || (need === 1 && primaryCombos.length * Math.max(1, remDeck.length - 2) <= 26000))) {
+      let wins = 0, ties = 0, losses = 0, total = 0;
+      const catCounts = new Array(9).fill(0);
+      if (need === 0) {
+        const hs = evaluateCards([h0, h1, ...boardCards]);
+        const hc = scoreCategory(hs);
+        for (const [v0, v1] of primaryCombos) {
+          const vs = evaluateCards([v0, v1, ...boardCards]);
+          if (hs > vs) wins++;
+          else if (hs === vs) ties++;
+          else losses++;
+          catCounts[hc]++;
+          total++;
+        }
+      } else {
+        const [b0, b1, b2, b3] = boardCards;
+        for (const [v0, v1] of primaryCombos) {
+          for (const r of remDeck) {
+            if (r === v0 || r === v1) continue;
+            const hs = evaluateCards([h0, h1, b0, b1, b2, b3, r]);
+            const vs = evaluateCards([v0, v1, b0, b1, b2, b3, r]);
+            if (hs > vs) wins++;
+            else if (hs === vs) ties++;
+            else losses++;
+            catCounts[scoreCategory(hs)]++;
+            total++;
+          }
+        }
+      }
+      const dist = {};
+      for (let i = 0; i < 9; i++) dist[i] = total ? (catCounts[i] / total) * 100 : 0;
+      return {
+        winPct: total ? (wins / total) * 100 : 0,
+        tiePct: total ? (ties / total) * 100 : 0,
+        losePct: total ? (losses / total) * 100 : 0,
+        equityPct: total ? ((wins + 0.5 * ties) / total) * 100 : 0,
+        method: "Exact",
+        samples: total,
+        handDistribution: dist,
+        outs,
+        activeOppCombos: primaryCombos.length,
+      };
+    }
+
+    // Monte Carlo simulation
+    let wins = 0, tieEquity = 0, losses = 0, validTrials = 0;
+    const catCounts = new Array(9).fill(0);
+    const numOpps = expandedOpps.length;
+    const remLen = remDeck.length;
+
+    for (let t = 0; t < samples; t++) {
+      const used = new Set(dead);
+      const oppHands = [];
+      let failed = false;
+
+      for (let oi = 0; oi < numOpps; oi++) {
+        const combos = expandedOpps[oi];
+        let picked = null;
+        for (let att = 0; att < 14; att++) {
+          const cb = combos[(Math.random() * combos.length) | 0];
+          if (!used.has(cb[0]) && !used.has(cb[1])) { picked = cb; break; }
+        }
+        if (!picked) {
+          const avail = combos.filter(cb => !used.has(cb[0]) && !used.has(cb[1]));
+          if (!avail.length) { failed = true; break; }
+          picked = avail[(Math.random() * avail.length) | 0];
+        }
+        used.add(picked[0]);
+        used.add(picked[1]);
+        oppHands.push(picked);
+      }
+      if (failed) continue;
+
+      const fullBoard = boardCards.slice();
+      while (fullBoard.length < 5) {
+        const cand = remDeck[(Math.random() * remLen) | 0];
+        if (!used.has(cand)) {
+          used.add(cand);
+          fullBoard.push(cand);
+        }
+      }
+
+      const hs = evaluateCards([h0, h1, ...fullBoard]);
+      let bestOpp = -1;
+      let tieOppCount = 0;
+      for (let oi = 0; oi < numOpps; oi++) {
+        const vs = evaluateCards([oppHands[oi][0], oppHands[oi][1], ...fullBoard]);
+        if (vs > bestOpp) {
+          bestOpp = vs;
+          tieOppCount = vs === hs ? 1 : 0;
+        } else if (vs === hs) {
+          tieOppCount++;
+        }
+      }
+      if (hs > bestOpp) wins++;
+      else if (hs === bestOpp) tieEquity += 1 / (1 + tieOppCount);
+      else losses++;
+
+      catCounts[scoreCategory(hs)]++;
+      validTrials++;
+    }
+
+    const tieEvents = validTrials - wins - losses;
+    const dist = {};
+    for (let i = 0; i < 9; i++) dist[i] = validTrials ? (catCounts[i] / validTrials) * 100 : 0;
+
+    return {
+      winPct: validTrials ? (wins / validTrials) * 100 : 0,
+      tiePct: validTrials ? (tieEvents / validTrials) * 100 : 0,
+      losePct: validTrials ? (losses / validTrials) * 100 : 0,
+      equityPct: validTrials ? ((wins + tieEquity) / validTrials) * 100 : 0,
+      method: "Monte Carlo",
+      samples: validTrials,
+      handDistribution: dist,
+      outs,
+      activeOppCombos: primaryCombos.length,
+    };
+  }
+
+  function applyRake(potBb, rakePct, rakeCapBb, isPostflop) {
+    if (!isPostflop || rakePct <= 0 || potBb <= 0) return potBb;
+    const rake = Math.min(potBb * (rakePct / 100), Math.max(0, rakeCapBb));
+    return Math.max(0, potBb - rake);
+  }
+
+  function isHeroIP(state) {
+    const positions = POSITIONS_BY_COUNT[state.numPlayers] || POSITIONS_BY_COUNT[6];
+    const order = positions.length === 2 ? ["BB", "BTN/SB"] : ["SB", "BB", ...positions.slice(0, -2)];
+    const heroPos = state.seats[state.heroSeatIndex].position;
+    const heroRank = order.indexOf(heroPos);
+    const oppRanks = state.seats
+      .filter(s => s.isActive && !s.isHero)
+      .map(s => order.indexOf(s.position));
+    if (!oppRanks.length) return true;
+    return heroRank > Math.max(...oppRanks);
+  }
+
+  function estimateFoldEquity(state, addedPressureBb, foldOverridePct) {
+    if (foldOverridePct !== null && foldOverridePct !== undefined) {
+      return Math.max(0, Math.min(0.95, foldOverridePct / 100));
+    }
+    const opps = state.seats.filter(s => s.isActive && !s.isHero);
+    if (!opps.length) return 0;
+    const preset = RANGE_PRESETS[opps[0].archetype] || RANGE_PRESETS.TAG;
+    const baseFold = preset.defaultFold / 100;
+    const pot = Math.max(state.potBb, 1);
+    const betRatio = Math.max(0.1, addedPressureBb / pot);
+    const sizeFactor =
+      betRatio <= 1.2
+        ? Math.min(1.30, Math.max(0.62, 0.72 + 0.42 * Math.pow(betRatio, 0.7)))
+        : Math.min(1.75, 1.20 + 0.22 * Math.min(betRatio - 1.2, 2.5));
+    const maxFold = state.street !== "Preflop" && state.toCallBb > 0 ? 0.74 : 0.85;
+    let singleFold = Math.max(0.08, Math.min(maxFold, baseFold * sizeFactor));
+    if (state.street === "Preflop") singleFold = Math.min(0.85, singleFold * 1.08);
+    return Math.max(0.03, Math.min(0.90, Math.pow(singleFold, opps.length)));
+  }
+
+  function recommendActions(state, equity, oppRanges, primaryCombos) {
+    const pot = Math.max(0.01, state.potBb);
+    const toCall = Math.max(0, state.toCallBb);
+    const effStack = Math.max(0, state.effectiveStackBb);
+    const eq = equity.equityPct / 100;
+    const isPostflop = state.street !== "Preflop";
+    const ip = isHeroIP(state);
+
+    const actualCall = Math.min(toCall, effStack);
+    const potOddsPct = actualCall > 0 ? (actualCall / (pot + actualCall)) * 100 : 0;
+    const spr = pot > 0 ? effStack / pot : 0;
+    const mdfPct = actualCall > 0 ? (pot / (pot + actualCall)) * 100 : 100;
+
+    const actions = [];
+
+    if (actualCall > 0) {
+      actions.push({
+        actionKey: "FOLD",
+        label: "棄牌 (Fold)",
+        betSizeBb: 0,
+        evBb: 0,
+        evRawBb: 0,
+        winVsContinuePct: 0,
+        foldEquityPct: 0,
+        breakEvenFoldPct: null,
+        isBest: false,
+        note: "放棄目前底池，止損 EV = 0.00 BB。",
+      });
+
+      const netPotCall = applyRake(pot + actualCall, state.rakePct, state.rakeCapBb, isPostflop);
+      const evRaw = eq * netPotCall - actualCall;
+      let impAdj = 0;
+      if (state.includeImpliedOdds && state.street !== "River") {
+        const remStack = Math.max(0, effStack - actualCall);
+        if (equity.outs && equity.outs.totalOuts >= 4 && eq < 0.58 && spr >= 1.5) {
+          const hitProb = equity.outs.turnHitPct / 100;
+          const potExtra = Math.min(remStack * 0.22, pot * 0.40);
+          impAdj += hitProb * potExtra * (ip ? 1.05 : 0.85);
+        }
+        impAdj += ip ? pot * 0.025 * eq : -pot * 0.04 * (1 - Math.abs(2 * eq - 1));
+      }
+      const evCall = evRaw + impAdj;
+      const callLabel = actualCall >= effStack - 1e-4 ? "跟注 All-In (Call)" : `跟注 (Call ${actualCall.toFixed(1)} BB)`;
+      actions.push({
+        actionKey: "CALL",
+        label: callLabel,
+        betSizeBb: actualCall,
+        evBb: evCall,
+        evRawBb: evRaw,
+        winVsContinuePct: equity.equityPct,
+        foldEquityPct: 0,
+        breakEvenFoldPct: null,
+        isBest: false,
+        note: `需勝率 ${potOddsPct.toFixed(1)}%，真實勝率 ${equity.equityPct.toFixed(1)}%` +
+          (Math.abs(impAdj) >= 0.05 ? `（隱含/位置調整 ${impAdj >= 0 ? "+" : ""}${impAdj.toFixed(2)} BB）` : ""),
+      });
+    } else {
+      const netPotCheck = applyRake(pot, state.rakePct, state.rakeCapBb, isPostflop);
+      const eqr = !state.includeImpliedOdds || state.street === "River" ? 1.0 : (ip ? 1.03 : 0.92);
+      const evRaw = eq * netPotCheck;
+      const evCheck = Math.min(netPotCheck, evRaw * eqr);
+      actions.push({
+        actionKey: "CHECK",
+        label: "過牌 (Check)",
+        betSizeBb: 0,
+        evBb: evCheck,
+        evRawBb: evRaw,
+        winVsContinuePct: equity.equityPct,
+        foldEquityPct: 0,
+        breakEvenFoldPct: null,
+        isBest: false,
+        note: `免費看下一張牌／攤牌（位置實現率 ${(eqr * 100).toFixed(0)}%）。`,
+      });
+    }
+
+    if (effStack > actualCall + 0.01) {
+      const candidates = [];
+      if (actualCall === 0) {
+        for (const [key, lbl, mult] of [
+          ["BET_33", "下注 33% 池", 0.33],
+          ["BET_50", "下注 50% 池", 0.50],
+          ["BET_75", "下注 75% 池", 0.75],
+          ["BET_100", "下注 100% 池", 1.00],
+        ]) {
+          const sz = Math.round(pot * mult * 100) / 100;
+          if (sz >= 0.5 && sz < effStack - 0.1) candidates.push([key, `${lbl} (${sz.toFixed(1)} BB)`, sz]);
+        }
+        candidates.push(["ALL_IN", `全下 All-In (${effStack.toFixed(1)} BB)`, effStack]);
+      } else {
+        const minR = Math.min(effStack, Math.round(actualCall * 2.5 * 100) / 100);
+        const potR = Math.min(effStack, Math.round((pot + 2 * actualCall) * 100) / 100);
+        if (minR < effStack - 0.1) candidates.push(["RAISE_25X", `加注 2.5x (${minR.toFixed(1)} BB)`, minR]);
+        if (potR > minR + 0.5 && potR < effStack - 0.1) candidates.push(["RAISE_POT", `滿池加注 (${potR.toFixed(1)} BB)`, potR]);
+        candidates.push(["ALL_IN", `加注全下 All-In (${effStack.toFixed(1)} BB)`, effStack]);
+      }
+
+      const seenSizes = [];
+      for (const [key, lbl, betSz] of candidates) {
+        if (seenSizes.some(s => Math.abs(betSz - s) < 0.25)) continue;
+        seenSizes.push(betSz);
+
+        const addedPressure = Math.max(0.1, betSz - actualCall);
+        const foldProb = estimateFoldEquity(state, addedPressure, state.foldOverridePct);
+        let eqVsContPct = equity.equityPct;
+        if (primaryCombos.length && foldProb > 0.05) {
+          const contCombos = filterContinuingRange(primaryCombos, state.boardCards, Math.max(0.06, 1 - foldProb));
+          if (contCombos.length) {
+            eqVsContPct = analyzeEquityAndOuts(state.heroCards, state.boardCards, oppRanges, 2500, false, contCombos).equityPct;
+          }
+        }
+        const eqVsCont = eqVsContPct / 100;
+        const potIfFold = applyRake(pot, state.rakePct, state.rakeCapBb, isPostflop);
+        const oppAdd = Math.max(0, betSz - actualCall);
+        const netPotCalled = applyRake(pot + betSz + oppAdd, state.rakePct, state.rakeCapBb, true);
+        const evCalled = eqVsCont * netPotCalled - betSz;
+        const evRaw = foldProb * potIfFold + (1 - foldProb) * evCalled;
+        let aggAdj = 0;
+        if (state.includeImpliedOdds && state.street !== "River" && betSz < effStack) {
+          aggAdj = pot * (ip ? 0.015 : -0.01);
+        }
+        const evBet = evRaw + aggAdj;
+        const beFold = potIfFold + betSz > 0 ? (betSz / (potIfFold + betSz)) * 100 : 0;
+
+        actions.push({
+          actionKey: key,
+          label: lbl,
+          betSizeBb: betSz,
+          evBb: evBet,
+          evRawBb: evRaw,
+          winVsContinuePct: eqVsContPct,
+          foldEquityPct: foldProb * 100,
+          breakEvenFoldPct: beFold,
+          isBest: false,
+          note: `棄牌率 ${(foldProb * 100).toFixed(0)}%｜被跟注勝率 ${eqVsContPct.toFixed(1)}%｜損益兩平棄牌率 ${beFold.toFixed(0)}%`,
+        });
+      }
+    }
+
+    actions.sort((a, b) => {
+      const diff = Math.round(b.evBb * 1000) - Math.round(a.evBb * 1000);
+      return diff !== 0 ? diff : a.betSizeBb - b.betSizeBb;
+    });
+    if (actions.length) actions[0].isBest = true;
+
+    const best = actions[0];
+    const posText = ip ? "有利位置 (IP)" : "不利位置 (OOP)";
+    const parts = [
+      `位於 ${state.street}（${posText}），SPR = ${spr.toFixed(2)}，Hero 勝率 ${equity.equityPct.toFixed(1)}%。`,
+    ];
+    if (toCall > 0) {
+      const edge = equity.equityPct - potOddsPct;
+      parts.push(`底池賠率門檻 ${potOddsPct.toFixed(1)}%（勝率${edge >= 0 ? "高於" : "低於"}門檻 ${Math.abs(edge).toFixed(1)}%）。`);
+    }
+    if (equity.outs && equity.outs.totalOuts > 0) {
+      parts.push(`共有 ${equity.outs.totalOuts} 張補牌（下張命中率 ${equity.outs.turnHitPct.toFixed(1)}%）。`);
+    }
+    parts.push(`推薦最佳打法：【${best.label}】，預期 EV = ${best.evBb >= 0 ? "+" : ""}${best.evBb.toFixed(2)} BB。`);
+
+    return { actions, bestAction: best, potOddsPct, spr, mdfPct, summaryZh: parts.join(" ") };
+  }
+
+  function stratifyCombos(combos, maxN) {
+    if (combos.length <= maxN) return combos;
+    const out = [];
+    const step = combos.length / maxN;
+    for (let i = 0; i < maxN; i++) out.push(combos[Math.floor(i * step)]);
+    return out;
+  }
+
+  function buildOutcomeTree(state, equity, primaryCombos) {
+    const hero = state.heroCards;
+    const board = state.boardCards;
+    const dead = new Set([...hero, ...board]);
+    const remDeck = [];
+    for (let c = 0; c < 52; c++) if (!dead.has(c)) remDeck.push(c);
+
+    if (state.street === "River" || board.length === 5) {
+      const hs = evaluateCards([...hero, ...board]);
+      let w = 0, t = 0, l = 0;
+      for (const [v0, v1] of primaryCombos) {
+        const vs = evaluateCards([v0, v1, ...board]);
+        if (hs > vs) w++; else if (hs === vs) t++; else l++;
+      }
+      const tot = Math.max(1, w + t + l);
+      const children = [];
+      if (w) children.push({ id: "r_w", title: "領先組合 (Hero 勝)", subtitle: `${w}/${tot} 組`, branchProbPct: (w / tot) * 100, winPct: 100, children: [] });
+      if (t) children.push({ id: "r_t", title: "平手組合 (Chop)", subtitle: `${t}/${tot} 組`, branchProbPct: (t / tot) * 100, winPct: 50, children: [] });
+      if (l) children.push({ id: "r_l", title: "落後組合 (Hero 敗)", subtitle: `${l}/${tot} 組`, branchProbPct: (l / tot) * 100, winPct: 0, children: [] });
+      return { id: "out_root", title: "河牌攤牌勝率分支 (River)", subtitle: `總勝率 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };
+    }
+
+    if (state.street === "Turn" || board.length === 4) {
+      const combos = stratifyCombos(primaryCombos, 140);
+      const [h0, h1] = hero;
+      const [b0, b1, b2, b3] = board;
+      const buckets = { crush: [], ahead: [], close: [], behind: [] };
+      for (const rCard of remDeck) {
+        const hs = evaluateCards([h0, h1, b0, b1, b2, b3, rCard]);
+        const hCat = scoreCategory(hs);
+        let w = 0, ti = 0, tot = 0;
+        for (const [v0, v1] of combos) {
+          if (v0 === rCard || v1 === rCard) continue;
+          const vs = evaluateCards([v0, v1, b0, b1, b2, b3, rCard]);
+          if (hs > vs) w++; else if (hs === vs) ti++;
+          tot++;
+        }
+        const wp = tot ? ((w + 0.5 * ti) / tot) * 100 : 50;
+        if (wp >= 80) buckets.crush.push([rCard, wp, hCat]);
+        else if (wp >= 50) buckets.ahead.push([rCard, wp, hCat]);
+        else if (wp >= 20) buckets.close.push([rCard, wp, hCat]);
+        else buckets.behind.push([rCard, wp, hCat]);
+      }
+      const totCards = Math.max(1, remDeck.length);
+      const children = [];
+      for (const [k, title] of [
+        ["crush", "強勢必勝河牌 (≥80%)"],
+        ["ahead", "優勢領先河牌 (50~80%)"],
+        ["close", "邊緣抓詐河牌 (20~50%)"],
+        ["behind", "危險落後河牌 (<20%)"],
+      ]) {
+        const items = buckets[k].sort((a, b) => b[1] - a[1]);
+        if (!items.length) continue;
+        const avgW = items.reduce((s, x) => s + x[1], 0) / items.length;
+        const sampleTxt = items.slice(0, 6).map(x => cardToPretty(x[0])).join(" ");
+        children.push({
+          id: "t_" + k,
+          title,
+          subtitle: `${items.length} 張 (${sampleTxt}${items.length > 6 ? "..." : ""})`,
+          branchProbPct: (items.length / totCards) * 100,
+          winPct: avgW,
+          children: items.slice(0, 4).map(([rc, rw, rcat]) => ({
+            id: `t_${k}_${rc}`,
+            title: `河牌 ${cardToPretty(rc)} (${HAND_CATEGORY_NAMES_ZH[rcat]})`,
+            subtitle: `單張機率 ${((1 / totCards) * 100).toFixed(1)}%`,
+            branchProbPct: (1 / items.length) * 100,
+            winPct: rw,
+            children: [],
+          })),
+        });
+      }
+      return { id: "out_root", title: "Turn → River 後續勝率樹", subtitle: `窮舉 ${remDeck.length} 張河牌｜當前勝率 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };
+    }
+
+    if (state.street === "Flop" || board.length === 3) {
+      const combos = stratifyCombos(primaryCombos, 75);
+      const [h0, h1] = hero;
+      const [b0, b1, b2] = board;
+      const curCat = scoreCategory(evaluateCards([h0, h1, b0, b1, b2]));
+      const hRanks = new Set([h0 >> 2, h1 >> 2]);
+      const buckets = { upgrade: [], good: [], neutral: [], scare: [] };
+
+      for (const tCard of remDeck) {
+        const newCat = scoreCategory(evaluateCards([h0, h1, b0, b1, b2, tCard]));
+        const rivers = remDeck.filter(c => c !== tCard);
+        const step = Math.max(1, Math.floor(rivers.length / 12));
+        let w = 0, ti = 0, tot = 0;
+        for (let ri = 0; ri < rivers.length; ri += step) {
+          const rCard = rivers[ri];
+          const hs = evaluateCards([h0, h1, b0, b1, b2, tCard, rCard]);
+          for (const [v0, v1] of combos) {
+            if (v0 === tCard || v1 === tCard || v0 === rCard || v1 === rCard) continue;
+            const vs = evaluateCards([v0, v1, b0, b1, b2, tCard, rCard]);
+            if (hs > vs) w++; else if (hs === vs) ti++;
+            tot++;
+          }
+        }
+        const tw = tot ? ((w + 0.5 * ti) / tot) * 100 : equity.equityPct;
+        const isHeroUp = newCat > curCat && (hRanks.has(tCard >> 2) || newCat >= 4);
+        if (isHeroUp && tw >= 55) buckets.upgrade.push([tCard, tw, newCat]);
+        else if (tw >= Math.max(55, equity.equityPct + 5)) buckets.good.push([tCard, tw, newCat]);
+        else if (tw >= Math.max(28, equity.equityPct - 10)) buckets.neutral.push([tCard, tw, newCat]);
+        else buckets.scare.push([tCard, tw, newCat]);
+      }
+
+      const totCards = Math.max(1, remDeck.length);
+      const children = [];
+      for (const [k, title] of [
+        ["upgrade", "強力命中補牌 (成強牌/聽牌實現)"],
+        ["good", "有利轉牌 (維持或擴大領先)"],
+        ["neutral", "安全過渡張 / 聽牌延續"],
+        ["scare", "威脅張 / 空白張 (勝率下滑)"],
+      ]) {
+        const items = buckets[k].sort((a, b) => b[1] - a[1]);
+        if (!items.length) continue;
+        const avgW = items.reduce((s, x) => s + x[1], 0) / items.length;
+        const sampleTxt = items.slice(0, 6).map(x => cardToPretty(x[0])).join(" ");
+        children.push({
+          id: "f_" + k,
+          title,
+          subtitle: `${items.length} 張 (${sampleTxt}${items.length > 6 ? "..." : ""})`,
+          branchProbPct: (items.length / totCards) * 100,
+          winPct: avgW,
+          children: items.slice(0, 4).map(([tc, tw, tcat]) => ({
+            id: `f_${k}_${tc}`,
+            title: `轉牌 ${cardToPretty(tc)} (${HAND_CATEGORY_NAMES_ZH[tcat]})`,
+            subtitle: `機率 ${((1 / totCards) * 100).toFixed(1)}% → River 勝率 ${tw.toFixed(1)}%`,
+            branchProbPct: (1 / items.length) * 100,
+            winPct: tw,
+            children: [],
+          })),
+        });
+      }
+      return { id: "out_root", title: "Flop → Turn → River 勝率分支樹", subtitle: `掃描 ${remDeck.length} 張轉牌｜當前勝率 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };
+    }
+
+    // Preflop -> Flop texture branches
+    const combos = stratifyCombos(primaryCombos, 80);
+    const [h0, h1] = hero;
+    const hr0 = h0 >> 2, hr1 = h1 >> 2, hs0 = h0 & 3, hs1 = h1 & 3;
+    const bucketWins = { monster: [], top_pair: [], draw: [], mid_pair: [], miss: [] };
+    const bucketSample = {};
+    const trials = 300;
+    for (let t = 0; t < trials; t++) {
+      // Sample 3 distinct board cards
+      const b = [];
+      const bSet = new Set();
+      while (b.length < 3) {
+        const c = remDeck[(Math.random() * remDeck.length) | 0];
+        if (!bSet.has(c)) { bSet.add(c); b.push(c); }
+      }
+      const bRanks = b.map(c => c >> 2);
+      const bSuits = b.map(c => c & 3);
+      const cat = scoreCategory(evaluateCards([h0, h1, ...b]));
+      const maxBR = Math.max(...bRanks);
+      const hasFD = (hs0 === hs1 && bSuits.filter(s => s === hs0).length >= 2) ||
+        bSuits.filter(s => s === hs0).length >= 3 || bSuits.filter(s => s === hs1).length >= 3;
+
+      let key = "miss";
+      if (cat >= 2 && (bRanks.includes(hr0) || bRanks.includes(hr1) || cat >= 4)) key = "monster";
+      else if (cat === 1 && ((hr0 === hr1 && hr0 > maxBR) || hr0 === maxBR || hr1 === maxBR)) key = "top_pair";
+      else if (hasFD) key = "draw";
+      else if (cat === 1) key = "mid_pair";
+
+      let w = 0, ti = 0, tot = 0;
+      for (let r = 0; r < 10; r++) {
+        const [v0, v1] = combos[(Math.random() * combos.length) | 0];
+        if (bSet.has(v0) || bSet.has(v1)) continue;
+        let tc = -1, rc = -1;
+        while (tc < 0) {
+          const cand = remDeck[(Math.random() * remDeck.length) | 0];
+          if (!bSet.has(cand) && cand !== v0 && cand !== v1) tc = cand;
+        }
+        while (rc < 0) {
+          const cand = remDeck[(Math.random() * remDeck.length) | 0];
+          if (!bSet.has(cand) && cand !== v0 && cand !== v1 && cand !== tc) rc = cand;
+        }
+        const hs = evaluateCards([h0, h1, ...b, tc, rc]);
+        const vs = evaluateCards([v0, v1, ...b, tc, rc]);
+        if (hs > vs) w++; else if (hs === vs) ti++;
+        tot++;
+      }
+      const eq = tot ? ((w + 0.5 * ti) / tot) * 100 : equity.equityPct;
+      bucketWins[key].push(eq);
+      if (!bucketSample[key]) bucketSample[key] = b;
+    }
+
+    const totalN = Math.max(1, Object.values(bucketWins).reduce((s, arr) => s + arr.length, 0));
+    const children = [];
+    for (const [k, title] of [
+      ["monster", "強成牌 (兩對/三條/順/同花)"],
+      ["top_pair", "超對 / 擊中頂對"],
+      ["draw", "同花聽牌 (Flush Draw)"],
+      ["mid_pair", "中低對子"],
+      ["miss", "高張未中 (Air / Overcards)"],
+    ]) {
+      const vals = bucketWins[k];
+      if (!vals.length) continue;
+      const avgW = vals.reduce((s, x) => s + x, 0) / vals.length;
+      const samp = (bucketSample[k] || []).map(cardToPretty).join(" ");
+      children.push({
+        id: "pre_" + k,
+        title,
+        subtitle: `範例 [${samp}]｜出現 ${vals.length}/${totalN}`,
+        branchProbPct: (vals.length / totalN) * 100,
+        winPct: avgW,
+        children: [],
+      });
+    }
+    return { id: "out_root", title: "Preflop → Flop 落地勝率樹", subtitle: `總翻前勝率 ${equity.equityPct.toFixed(1)}%`, branchProbPct: 100, winPct: equity.equityPct, children };
+  }
+
+  function buildDecisionTree(state, equity, actions, outcomeTree) {
+    const picked = [];
+    const seen = new Set();
+    for (const key of ["FOLD", "CHECK", "CALL"]) {
+      for (const a of actions) {
+        if (a.actionKey === key && !seen.has(key)) { picked.push(a); seen.add(key); }
+      }
+    }
+    for (const a of actions.filter(x => !["FOLD", "CHECK", "CALL"].includes(x.actionKey)).slice(0, 2)) {
+      picked.push(a);
+    }
+    picked.sort((a, b) => b.evBb - a.evBb);
+
+    const children = picked.map((act, idx) => {
+      const node = {
+        id: `dec_${idx}_${act.actionKey}`,
+        title: act.label + (act.isBest ? " ★最佳" : ""),
+        subtitle: `EV: ${act.evBb >= 0 ? "+" : ""}${act.evBb.toFixed(2)} BB`,
+        branchProbPct: 100 / Math.max(1, picked.length),
+        winPct: act.winVsContinuePct,
+        evBb: act.evBb,
+        children: [],
+      };
+      if (act.actionKey === "FOLD") {
+        node.children.push({ id: `dec_${idx}_f`, title: "棄牌結束", subtitle: "EV = 0.00 BB", branchProbPct: 100, winPct: 0, children: [] });
+      } else if (act.actionKey === "CHECK" || act.actionKey === "CALL") {
+        node.children = outcomeTree.children.map((ch, ci) => ({ ...ch, id: `dec_${idx}_c_${ci}` }));
+      } else {
+        const fp = act.foldEquityPct;
+        node.children.push({ id: `dec_${idx}_vf`, title: "對手棄牌 (Fold)", subtitle: `直接贏得底池 ${state.potBb.toFixed(1)} BB`, branchProbPct: fp, winPct: 100, children: [] });
+        node.children.push({
+          id: `dec_${idx}_vc`,
+          title: "對手跟注 (Call)",
+          subtitle: `對抗續戰範圍勝率 ${act.winVsContinuePct.toFixed(1)}%`,
+          branchProbPct: Math.max(0, 100 - fp),
+          winPct: act.winVsContinuePct,
+          children: outcomeTree.children.map((ch, ci) => ({ ...ch, id: `dec_${idx}_vc_${ci}` })),
+        });
+      }
+      return node;
+    });
+
+    return {
+      id: "dec_root",
+      title: `${state.street} 決策節點`,
+      subtitle: `底池 ${state.potBb.toFixed(1)} BB｜Hero 勝率 ${equity.equityPct.toFixed(1)}%`,
+      branchProbPct: 100,
+      winPct: equity.equityPct,
+      children,
+    };
+  }
+
+  function analyzeTable(state, samples = 7500) {
+    const dead = new Set([...state.heroCards, ...state.boardCards]);
+    const opps = state.seats.filter(s => s.isActive && !s.isHero);
+    const oppRanges = opps.length
+      ? opps.map(s => (s.customRange && s.customRange.length ? s.customRange : (RANGE_PRESETS[s.archetype] || RANGE_PRESETS.TAG).hands))
+      : [RANGE_PRESETS.TAG.hands];
+    let primaryCombos = expandRangeCombos(oppRanges[0], dead);
+    if (!primaryCombos.length) primaryCombos = expandRangeCombos(RANGE_PRESETS.ANY.hands, dead);
+
+    const equity = analyzeEquityAndOuts(state.heroCards, state.boardCards, oppRanges, samples, true, primaryCombos);
+    const evRes = recommendActions(state, equity, oppRanges, primaryCombos);
+    const outcomeTree = buildOutcomeTree(state, equity, primaryCombos);
+    const decisionTree = buildDecisionTree(state, equity, evRes.actions, outcomeTree);
+
+    return {
+      equity,
+      actions: evRes.actions,
+      bestAction: evRes.bestAction,
+      potOddsPct: evRes.potOddsPct,
+      spr: evRes.spr,
+      mdfPct: evRes.mdfPct,
+      summaryZh: evRes.summaryZh,
+      outcomeTree,
+      decisionTree,
+    };
+  }
+
+  global.PokerEngine = {
+    RANK_CHARS,
+    SUIT_CHARS,
+    RANK_DISPLAY,
+    SUIT_SYMBOLS,
+    MATRIX_RANKS,
+    HAND_CATEGORY_NAMES_ZH,
+    POSITIONS_BY_COUNT,
+    CANONICAL_HANDS,
+    RANGE_PRESETS,
+    comboCountForHand,
+    topPercentMatrix,
+    canonicalHandName,
+    cardFromStr,
+    cardToStr,
+    cardToPretty,
+    parseCards,
+    evaluateCards,
+    scoreCategory,
+    analyzeTable,
+  };
+})(typeof self !== "undefined" ? self : window);
+
+</script>
+<script>
+/**
+ * Mobile Screenshot Card Reader & Calibration Matcher (HTML5 Canvas + localStorage)
+ * Uses normalized relative coordinates (0..1) and Rank+Suit NCC/RGB template matching.
+ */
+(function (global) {
+  "use strict";
+
+  const STORAGE_KEY = "poker_mobile_reader_profile_v1";
+  const NORM_W = 36;
+  const NORM_H = 48;
+  const RANK_SPLIT_Y = 25;
+
+  const SLOT_KEYS = ["hero_0", "hero_1", "board_0", "board_1", "board_2", "board_3", "board_4"];
+  const SLOT_LABELS_ZH = {
+    hero_0: "Hero 手牌 #1",
+    hero_1: "Hero 手牌 #2",
+    board_0: "翻牌 F1",
+    board_1: "翻牌 F2",
+    board_2: "翻牌 F3",
+    board_3: "轉牌 Turn",
+    board_4: "河牌 River",
+  };
+
+  function defaultProfile() {
+    return {
+      threshold: 0.72,
+      regions: {},        // slotKey -> { rx, ry, rw, rh } in 0..1
+      cardTemplates: {},  // "As" -> number[] (NORM_H * NORM_W * 3)
+      rankTemplates: {},  // "A"  -> number[] (RANK_SPLIT_Y * NORM_W)
+      suitTemplates: {},  // "s"  -> number[] ((NORM_H - RANK_SPLIT_Y) * NORM_W * 3)
+      emptyTemplates: {}, // slotKey -> number[]
+    };
+  }
+
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultProfile();
+      const parsed = JSON.parse(raw);
+      return { ...defaultProfile(), ...parsed };
+    } catch (_e) {
+      return defaultProfile();
+    }
+  }
+
+  function saveProfile(profile) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function extractNormalizedPatch(imgOrCanvas, reg) {
+    const sw = imgOrCanvas.naturalWidth || imgOrCanvas.width;
+    const sh = imgOrCanvas.naturalHeight || imgOrCanvas.height;
+    const sx = Math.max(0, Math.round(reg.rx * sw));
+    const sy = Math.max(0, Math.round(reg.ry * sh));
+    const w = Math.max(4, Math.round(reg.rw * sw));
+    const h = Math.max(4, Math.round(reg.rh * sh));
+
+    const off = document.createElement("canvas");
+    off.width = NORM_W;
+    off.height = NORM_H;
+    const ctx = off.getContext("2d");
+    ctx.drawImage(imgOrCanvas, sx, sy, w, h, 0, 0, NORM_W, NORM_H);
+    const data = ctx.getImageData(0, 0, NORM_W, NORM_H).data;
+
+    const rgb = new Array(NORM_W * NORM_H * 3);
+    for (let i = 0, j = 0; i < data.length; i += 4, j += 3) {
+      rgb[j] = data[i] / 255;
+      rgb[j + 1] = data[i + 1] / 255;
+      rgb[j + 2] = data[i + 2] / 255;
+    }
+    return { rgb, previewCanvas: off };
+  }
+
+  function toGray(rgb, startPx, endPx) {
+    const n = endPx - startPx;
+    const out = new Array(n);
+    for (let p = 0; p < n; p++) {
+      const i = (startPx + p) * 3;
+      out[p] = 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2];
+    }
+    return out;
+  }
+
+  function ncc(a, b) {
+    const n = a.length;
+    let ma = 0, mb = 0;
+    for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    let num = 0, da = 0, db = 0;
+    for (let i = 0; i < n; i++) {
+      const xa = a[i] - ma;
+      const xb = b[i] - mb;
+      num += xa * xb;
+      da += xa * xa;
+      db += xb * xb;
+    }
+    const denom = Math.sqrt(da * db);
+    if (denom < 1e-6) return 1 - Math.min(1, Math.abs(ma - mb));
+    return num / denom;
+  }
+
+  function colorSim(a, b) {
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff += Math.abs(a[i] - b[i]);
+    return Math.max(0, 1 - (diff / a.length) * 1.8);
+  }
+
+  function stdDev(arr) {
+    let m = 0;
+    for (let i = 0; i < arr.length; i++) m += arr[i];
+    m /= arr.length;
+    let v = 0;
+    for (let i = 0; i < arr.length; i++) { const d = arr[i] - m; v += d * d; }
+    return Math.sqrt(v / arr.length);
+  }
+
+  function recordSample(profile, slotKey, rgb, cardStr, isEmpty) {
+    if (isEmpty) {
+      profile.emptyTemplates[slotKey] = rgb;
+      return;
+    }
+    if (!cardStr) return;
+    const c = global.PokerEngine.cardFromStr(cardStr);
+    const canon = global.PokerEngine.cardToStr(c);
+    const rCh = canon[0], sCh = canon[1];
+    profile.cardTemplates[canon] = rgb;
+    profile.rankTemplates[rCh] = toGray(rgb, 0, RANK_SPLIT_Y * NORM_W);
+    profile.suitTemplates[sCh] = rgb.slice(RANK_SPLIT_Y * NORM_W * 3);
+  }
+
+  function matchSlot(profile, slotKey, rgb) {
+    const totalPx = NORM_W * NORM_H;
+    const gray = toGray(rgb, 0, totalPx);
+
+    if (profile.emptyTemplates[slotKey]) {
+      const emp = profile.emptyTemplates[slotKey];
+      const sc = 0.65 * ncc(rgb, emp) + 0.35 * colorSim(rgb, emp);
+      if (sc >= 0.90) return { slotKey, card: null, cardStr: null, confidence: sc, method: "empty" };
+    }
+    if (stdDev(gray) < 0.045) {
+      return { slotKey, card: null, cardStr: null, confidence: 0.9, method: "empty" };
+    }
+
+    let bestLabel = null, bestExact = -1;
+    for (const [label, tpl] of Object.entries(profile.cardTemplates)) {
+      const shape = ncc(gray, toGray(tpl, 0, totalPx));
+      const col = colorSim(rgb, tpl);
+      const sc = 0.72 * shape + 0.28 * col;
+      if (sc > bestExact) { bestExact = sc; bestLabel = label; }
+    }
+
+    const thresh = profile.threshold || 0.72;
+    if (bestLabel && bestExact >= Math.max(0.86, thresh)) {
+      return {
+        slotKey,
+        card: global.PokerEngine.cardFromStr(bestLabel),
+        cardStr: bestLabel,
+        confidence: bestExact,
+        method: "exact",
+      };
+    }
+
+    const upperGray = gray.slice(0, RANK_SPLIT_Y * NORM_W);
+    let bestRank = null, bestRankSc = -1;
+    for (const [rCh, rTpl] of Object.entries(profile.rankTemplates)) {
+      const sc = ncc(upperGray, rTpl);
+      if (sc > bestRankSc) { bestRankSc = sc; bestRank = rCh; }
+    }
+
+    const lowerRgb = rgb.slice(RANK_SPLIT_Y * NORM_W * 3);
+    const lowerGray = gray.slice(RANK_SPLIT_Y * NORM_W);
+    const lowerPx = (NORM_H - RANK_SPLIT_Y) * NORM_W;
+    let bestSuit = null, bestSuitSc = -1;
+    for (const [sCh, sTpl] of Object.entries(profile.suitTemplates)) {
+      const shape = ncc(lowerGray, toGray(sTpl, 0, lowerPx));
+      const col = colorSim(lowerRgb, sTpl);
+      const sc = 0.68 * shape + 0.32 * col;
+      if (sc > bestSuitSc) { bestSuitSc = sc; bestSuit = sCh; }
+    }
+
+    if (bestRank && bestSuit) {
+      const comboSc = 0.55 * bestRankSc + 0.45 * bestSuitSc;
+      if (comboSc >= thresh) {
+        const lbl = bestRank + bestSuit;
+        return {
+          slotKey,
+          card: global.PokerEngine.cardFromStr(lbl),
+          cardStr: lbl,
+          confidence: comboSc,
+          method: "rank+suit",
+        };
+      }
+    }
+
+    if (bestLabel && bestExact >= thresh) {
+      return {
+        slotKey,
+        card: global.PokerEngine.cardFromStr(bestLabel),
+        cardStr: bestLabel,
+        confidence: bestExact,
+        method: "exact",
+      };
+    }
+
+    return { slotKey, card: null, cardStr: null, confidence: Math.max(0, bestExact), method: "unknown" };
+  }
+
+  function matchImage(profile, imgOrCanvas) {
+    const raw = {};
+    const previews = {};
+    for (const sk of SLOT_KEYS) {
+      const reg = profile.regions[sk];
+      if (!reg) continue;
+      const { rgb, previewCanvas } = extractNormalizedPatch(imgOrCanvas, reg);
+      previews[sk] = { rgb, previewCanvas };
+      raw[sk] = matchSlot(profile, sk, rgb);
+    }
+
+    // Deduplicate identical card predictions
+    const seen = new Set();
+    const sorted = Object.values(raw).sort((a, b) => b.confidence - a.confidence);
+    for (const res of sorted) {
+      if (res.card === null) continue;
+      if (seen.has(res.card)) {
+        res.card = null;
+        res.cardStr = null;
+        res.method = "unknown";
+      } else {
+        seen.add(res.card);
+      }
+    }
+    return { results: raw, previews };
+  }
+
+  global.MobileScreenshotReader = {
+    SLOT_KEYS,
+    SLOT_LABELS_ZH,
+    loadProfile,
+    saveProfile,
+    defaultProfile,
+    extractNormalizedPatch,
+    recordSample,
+    matchImage,
+  };
+})(window);
+
+</script>
+<script>
+/**
+ * Mobile PWA Controller: Touch table UI, Blob/External Web Worker,
+ * Win % Tree renderer, 13x13 Range Matrix, and Screenshot Calibration.
+ */
+(function () {
+  "use strict";
+
+  const PE = window.PokerEngine;
+  const SR = window.MobileScreenshotReader;
+
+  const SCENARIOS = {
+    "Flop 同花聽牌+高張 (AsKs on Qs7s2d)": {
+      numPlayers: 6, heroPos: "BTN", street: "Flop",
+      hero: "As Ks", board: "Qs 7s 2d", potBb: 12, toCallBb: 4, stackBb: 96, oppCount: 1, arch: "TAG"
+    },
+    "Turn 頂對面對半池 (AhQd on Qh9c4s2d)": {
+      numPlayers: 6, heroPos: "CO", street: "Turn",
+      hero: "Ah Qd", board: "Qh 9c 4s 2d", potBb: 18, toCallBb: 9, stackBb: 85, oppCount: 1, arch: "LAG"
+    },
+    "Preflop AKs 面對 3-Bet": {
+      numPlayers: 6, heroPos: "HJ", street: "Preflop",
+      hero: "As Ks", board: "", potBb: 13.5, toCallBb: 7.5, stackBb: 97, oppCount: 1, arch: "THREE_BET"
+    },
+    "River 抓詐唬兩難 (KsKh on Ad8c5s3h2d)": {
+      numPlayers: 2, heroPos: "BB", street: "River",
+      hero: "Ks Kh", board: "Ad 8c 5s 3h 2d", potBb: 36, toCallBb: 24, stackBb: 64, oppCount: 1, arch: "LAG"
+    },
+    "Flop 暗三條潮濕牌面 (7s7c on 9s8s7d)": {
+      numPlayers: 6, heroPos: "BB", street: "Flop",
+      hero: "7s 7c", board: "9s 8s 7d", potBb: 15, toCallBb: 0, stackBb: 92, oppCount: 1, arch: "TAG"
+    },
+  };
+
+  const STREET_BOARD_SIZE = { Preflop: 0, Flop: 3, Turn: 4, River: 5 };
+
+  const appState = {
+    fourColor: true,
+    street: "Flop",
+    heroSlots: [null, null],
+    boardSlots: [null, null, null, null, null],
+    numPlayers: 6,
+    heroPos: "BTN",
+    oppCount: 1,
+    arch: "TAG",
+    customRange: null,
+    potBb: 12,
+    toCallBb: 4,
+    stackBb: 96,
+    rakePct: 5,
+    autoFold: true,
+    foldSlider: 48,
+    treeMode: "outcome",
+    lastReport: null,
+    calcSeq: 0,
+  };
+
+  // Worker setup (supports HTTP worker.js, inline Blob worker for file:// standalone, or sync fallback)
+  let worker = null;
+  function initWorker() {
+    if (typeof Worker === "undefined") return;
+    try {
+      if (window.__INLINE_WORKER_SRC__) {
+        const blob = new Blob([window.__INLINE_WORKER_SRC__], { type: "application/javascript" });
+        worker = new Worker(URL.createObjectURL(blob));
+      } else if (window.location.protocol !== "file:") {
+        worker = new Worker("./worker.js");
+      }
+      if (worker) {
+        worker.onmessage = (e) => {
+          const { seq, report, error } = e.data;
+          if (seq !== appState.calcSeq) return;
+          if (error) {
+            document.getElementById("statusMsg").textContent = "計算錯誤：" + error;
+            return;
+          }
+          applyReport(report);
+        };
+      }
+    } catch (_e) {
+      worker = null;
+    }
+  }
+
+  // Register Service Worker for offline PWA caching
+  if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  // DOM shortcuts
+  const $ = (id) => document.getElementById(id);
+
+  function initControls() {
+    // Scenarios
+    const scenSel = $("scenarioSelect");
+    Object.keys(SCENARIOS).forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      scenSel.appendChild(opt);
+    });
+    scenSel.addEventListener("change", () => loadScenario(scenSel.value));
+
+    // Street pills
+    const stRow = $("streetPills");
+    ["Preflop", "Flop", "Turn", "River"].forEach((st) => {
+      const div = document.createElement("div");
+      div.className = "pill";
+      div.dataset.street = st;
+      div.textContent = st;
+      div.addEventListener("click", () => {
+        appState.street = st;
+        const need = STREET_BOARD_SIZE[st];
+        for (let i = need; i < 5; i++) appState.boardSlots[i] = null;
+        renderTable();
+        triggerAnalysis();
+      });
+      stRow.appendChild(div);
+    });
+
+    // Players 2..9
+    const pSel = $("selectPlayers");
+    for (let n = 2; n <= 9; n++) {
+      const opt = document.createElement("option");
+      opt.value = String(n);
+      opt.textContent = `${n} 人桌`;
+      pSel.appendChild(opt);
+    }
+    pSel.addEventListener("change", () => {
+      appState.numPlayers = parseInt(pSel.value, 10);
+      syncPositionOptions();
+      syncOppCountOptions();
+      triggerAnalysis();
+    });
+
+    $("selectHeroPos").addEventListener("change", (e) => {
+      appState.heroPos = e.target.value;
+      triggerAnalysis();
+    });
+
+    $("selectOppCount").addEventListener("change", (e) => {
+      appState.oppCount = parseInt(e.target.value, 10);
+      triggerAnalysis();
+    });
+
+    // Archetypes
+    const aSel = $("selectArch");
+    Object.values(PE.RANGE_PRESETS).forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.key;
+      opt.textContent = p.nameZh;
+      aSel.appendChild(opt);
+    });
+    aSel.addEventListener("change", () => {
+      appState.arch = aSel.value;
+      appState.customRange = null;
+      triggerAnalysis();
+    });
+
+    // Quick pot fraction chips
+    document.querySelectorAll(".chip-btn[data-frac]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pot = Math.max(1, parseFloat($("inputPot").value) || 10);
+        const val = Math.round(pot * parseFloat(btn.dataset.frac) * 10) / 10;
+        $("inputToCall").value = String(val);
+        appState.toCallBb = val;
+        renderTable();
+        triggerAnalysis();
+      });
+    });
+
+    // Numeric input changes
+    ["inputPot", "inputToCall", "inputStack", "inputRake"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        syncInputsToState();
+        renderTable();
+        triggerAnalysis();
+      });
+    });
+
+    $("chkAutoFold").addEventListener("change", (e) => {
+      appState.autoFold = e.target.checked;
+      triggerAnalysis();
+    });
+    $("rangeFold").addEventListener("input", (e) => {
+      appState.foldSlider = parseInt(e.target.value, 10);
+      $("lblFoldVal").textContent = appState.foldSlider + "%";
+      if (appState.autoFold) {
+        appState.autoFold = false;
+        $("chkAutoFold").checked = false;
+      }
+    });
+    $("rangeFold").addEventListener("change", () => triggerAnalysis());
+
+    $("btnAnalyze").addEventListener("click", () => {
+      syncInputsToState();
+      triggerAnalysis();
+    });
+
+    $("btnToggleFourColor").addEventListener("click", () => {
+      appState.fourColor = !appState.fourColor;
+      document.body.classList.toggle("two-color", !appState.fourColor);
+      $("btnToggleFourColor").textContent = appState.fourColor ? "四色牌" : "雙色牌";
+      renderTable();
+      if (appState.lastReport) renderOutsTab(appState.lastReport);
+    });
+
+    $("btnRandomDeal").addEventListener("click", dealRandomHand);
+
+    // Bottom Navigation
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchPage(btn.dataset.page));
+    });
+
+    // Tree mode pills
+    $("tabOutcomeTree").addEventListener("click", () => {
+      appState.treeMode = "outcome";
+      $("tabOutcomeTree").classList.add("active");
+      $("tabDecisionTree").classList.remove("active");
+      if (appState.lastReport) renderTreeTab(appState.lastReport);
+    });
+    $("tabDecisionTree").addEventListener("click", () => {
+      appState.treeMode = "decision";
+      $("tabDecisionTree").classList.add("active");
+      $("tabOutcomeTree").classList.remove("active");
+      if (appState.lastReport) renderTreeTab(appState.lastReport);
+    });
+  }
+
+  function switchPage(pageName) {
+    document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+    $("page-" + pageName).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.page === pageName);
+    });
+  }
+
+  function syncPositionOptions() {
+    const positions = PE.POSITIONS_BY_COUNT[appState.numPlayers] || PE.POSITIONS_BY_COUNT[6];
+    const sel = $("selectHeroPos");
+    sel.innerHTML = "";
+    positions.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p;
+      opt.textContent = p;
+      sel.appendChild(opt);
+    });
+    if (!positions.includes(appState.heroPos)) appState.heroPos = positions[positions.length - 1];
+    sel.value = appState.heroPos;
+  }
+
+  function syncOppCountOptions() {
+    const maxOpp = Math.max(1, appState.numPlayers - 1);
+    const sel = $("selectOppCount");
+    sel.innerHTML = "";
+    for (let k = 1; k <= maxOpp; k++) {
+      const opt = document.createElement("option");
+      opt.value = String(k);
+      opt.textContent = `${k} 位對手`;
+      sel.appendChild(opt);
+    }
+    if (appState.oppCount > maxOpp) appState.oppCount = maxOpp;
+    sel.value = String(appState.oppCount);
+  }
+
+  function loadScenario(name) {
+    const cfg = SCENARIOS[name];
+    appState.numPlayers = cfg.numPlayers;
+    $("selectPlayers").value = String(cfg.numPlayers);
+    appState.heroPos = cfg.heroPos;
+    syncPositionOptions();
+    appState.oppCount = cfg.oppCount;
+    syncOppCountOptions();
+
+    appState.street = cfg.street;
+    const hCards = PE.parseCards(cfg.hero);
+    const bCards = PE.parseCards(cfg.board);
+    appState.heroSlots = [hCards[0], hCards[1]];
+    appState.boardSlots = [0, 1, 2, 3, 4].map((i) => (i < bCards.length ? bCards[i] : null));
+
+    appState.potBb = cfg.potBb;
+    appState.toCallBb = cfg.toCallBb;
+    appState.stackBb = cfg.stackBb;
+    appState.arch = cfg.arch;
+    appState.customRange = null;
+
+    $("inputPot").value = String(cfg.potBb);
+    $("inputToCall").value = String(cfg.toCallBb);
+    $("inputStack").value = String(cfg.stackBb);
+    $("selectArch").value = cfg.arch;
+    $("chkAutoFold").checked = true;
+    appState.autoFold = true;
+
+    renderTable();
+    triggerAnalysis();
+  }
+
+  function syncInputsToState() {
+    appState.potBb = Math.max(0.5, parseFloat($("inputPot").value) || 10);
+    appState.toCallBb = Math.max(0, parseFloat($("inputToCall").value) || 0);
+    appState.stackBb = Math.max(1, parseFloat($("inputStack").value) || 100);
+    appState.rakePct = Math.max(0, Math.min(15, parseFloat($("inputRake").value) || 0));
+  }
+
+  function cardHtml(card, placeholder, isHero, disabled) {
+    if (card === null || card === undefined) {
+      return `<div class="playing-card ${isHero ? "hero-card" : ""} empty ${disabled ? "disabled" : ""}">${placeholder}</div>`;
+    }
+    const r = PE.RANK_DISPLAY[card >> 2];
+    const s = PE.SUIT_SYMBOLS[card & 3];
+    const sCls = "suit-" + PE.SUIT_CHARS[card & 3];
+    return `<div class="playing-card ${isHero ? "hero-card" : ""} ${sCls}"><span class="rk">${r}</span><span class="st">${s}</span></div>`;
+  }
+
+  function renderTable() {
+    $("tablePotBadge").textContent =
+      `底池 ${appState.potBb.toFixed(1)} BB` +
+      (appState.toCallBb > 0 ? ` ｜ 需跟注 ${appState.toCallBb.toFixed(1)} BB` : " ｜ 無人下注");
+
+    document.querySelectorAll("#streetPills .pill").forEach((el) => {
+      el.classList.toggle("active", el.dataset.street === appState.street);
+    });
+
+    const activeBoard = STREET_BOARD_SIZE[appState.street];
+    const bRow = $("boardRow");
+    bRow.innerHTML = "";
+    ["F1", "F2", "F3", "T", "R"].forEach((ph, idx) => {
+      const disabled = idx >= activeBoard;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = cardHtml(appState.boardSlots[idx], ph, false, disabled);
+      const node = wrap.firstElementChild;
+      if (!disabled) {
+        node.addEventListener("click", () => openCardPicker(`選擇公牌 ${ph}`, "board", idx));
+      }
+      bRow.appendChild(node);
+    });
+
+    const hRow = $("heroRow");
+    hRow.innerHTML = "";
+    [0, 1].forEach((idx) => {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = cardHtml(appState.heroSlots[idx], `H${idx + 1}`, true, false);
+      const node = wrap.firstElementChild;
+      node.addEventListener("click", () => openCardPicker(`選擇 Hero 手牌 #${idx + 1}`, "hero", idx));
+      hRow.appendChild(node);
+    });
+  }
+
+  function dealRandomHand() {
+    const deck = Array.from({ length: 52 }, (_, i) => i);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
+    }
+    const needB = STREET_BOARD_SIZE[appState.street];
+    appState.heroSlots = [deck[0], deck[1]];
+    appState.boardSlots = [0, 1, 2, 3, 4].map((i) => (i < needB ? deck[2 + i] : null));
+    renderTable();
+    triggerAnalysis();
+  }
+
+  function buildEngineState() {
+    const positions = PE.POSITIONS_BY_COUNT[appState.numPlayers] || PE.POSITIONS_BY_COUNT[6];
+    const heroIdx = Math.max(0, positions.indexOf(appState.heroPos));
+    const seats = positions.map((pos, idx) => ({
+      seatIndex: idx,
+      position: pos,
+      isHero: idx === heroIdx,
+      isActive: false,
+      stackBb: appState.stackBb,
+      archetype: appState.arch,
+      customRange: appState.customRange,
+    }));
+    seats[heroIdx].isActive = true;
+    let added = 0;
+    for (let offset = 1; offset < positions.length && added < appState.oppCount; offset++) {
+      const oi = (heroIdx - offset + positions.length) % positions.length;
+      seats[oi].isActive = true;
+      added++;
+    }
+
+    const needB = STREET_BOARD_SIZE[appState.street];
+    return {
+      numPlayers: appState.numPlayers,
+      heroSeatIndex: heroIdx,
+      heroCards: appState.heroSlots.slice(),
+      boardCards: appState.boardSlots.slice(0, needB),
+      street: appState.street,
+      potBb: appState.potBb,
+      toCallBb: appState.toCallBb,
+      effectiveStackBb: appState.stackBb,
+      rakePct: appState.rakePct,
+      rakeCapBb: 3.0,
+      includeImpliedOdds: true,
+      foldOverridePct: appState.autoFold ? null : appState.foldSlider,
+      seats,
+    };
+  }
+
+  function triggerAnalysis() {
+    syncInputsToState();
+    const needB = STREET_BOARD_SIZE[appState.street];
+    if (appState.heroSlots.some((c) => c === null)) {
+      $("statusMsg").textContent = "請先點選 2 張 Hero 底牌";
+      return;
+    }
+    if (appState.boardSlots.slice(0, needB).some((c) => c === null)) {
+      $("statusMsg").textContent = `${appState.street} 尚需點選 ${needB} 張公牌`;
+      return;
+    }
+
+    appState.calcSeq++;
+    const seq = appState.calcSeq;
+    const state = buildEngineState();
+    $("statusMsg").textContent = "正在於背景執行勝率、EV 與勝率樹運算...";
+
+    if (worker) {
+      worker.postMessage({ seq, state, samples: 7000 });
+    } else {
+      setTimeout(() => {
+        if (seq !== appState.calcSeq) return;
+        const report = PE.analyzeTable(state, 7000);
+        applyReport(report);
+      }, 15);
+    }
+  }
+
+  function applyReport(report) {
+    appState.lastReport = report;
+    const best = report.bestAction;
+    $("statusMsg").textContent =
+      `完成 (${report.equity.method} ${report.equity.samples.toLocaleString()} 次)｜推薦：${best.label} (${best.evBb >= 0 ? "+" : ""}${best.evBb.toFixed(2)} BB)`;
+
+    // Page 2: EV
+    $("evMethodTag").textContent = `${report.equity.method} · ${report.equity.activeOppCombos} 組對手牌`;
+    const titleEl = $("bestActionTitle");
+    titleEl.textContent = best.label;
+    titleEl.className = "best-action-title" + (best.evBb < 0 ? " neg" : "");
+    $("bestEvBadge").textContent = `預期 EV = ${best.evBb >= 0 ? "+" : ""}${best.evBb.toFixed(2)} BB`;
+    $("mEquity").textContent = report.equity.equityPct.toFixed(1) + "%";
+    $("mOdds").textContent = appState.toCallBb > 0 ? report.potOddsPct.toFixed(1) + "%" : "免費";
+    $("mOuts").textContent = report.equity.outs ? `${report.equity.outs.totalOuts} 張` : "--";
+    $("mSpr").textContent = report.spr.toFixed(2);
+    $("summaryText").textContent = report.summaryZh;
+
+    const maxAbs = Math.max(1, ...report.actions.map((a) => Math.abs(a.evBb)));
+    const listEl = $("actionsList");
+    listEl.innerHTML = "";
+    report.actions.forEach((act) => {
+      const pctW = Math.min(100, Math.max(3, (Math.abs(act.evBb) / maxAbs) * 100));
+      const col = act.evBb >= 0 ? (act.isBest ? "var(--green)" : "#16A34A") : "var(--red)";
+      const row = document.createElement("div");
+      row.className = "ev-row";
+      row.innerHTML = `
+        <div class="ev-top">
+          <span style="color:${act.isBest ? "var(--gold)" : "var(--text)"}">${act.isBest ? "★ " : ""}${act.label}</span>
+          <span style="color:${col}">${act.evBb >= 0 ? "+" : ""}${act.evBb.toFixed(2)} BB</span>
+        </div>
+        <div class="ev-bar-track"><div class="ev-bar-fill" style="width:${pctW}%;background:${col};"></div></div>
+        <div class="ev-sub">${act.note}</div>
+      `;
+      listEl.appendChild(row);
+    });
+
+    renderTreeTab(report);
+    renderOutsTab(report);
+  }
+
+  function renderTreeNodeHtml(node, depth) {
+    const winCls = node.winPct >= 55 ? "win-high" : (node.winPct < 35 ? "win-low" : "");
+    const barCol = node.winPct >= 55 ? "var(--green)" : (node.winPct >= 35 ? "var(--amber)" : "var(--red)");
+    const childrenHtml = node.children && node.children.length
+      ? `<div class="tree-children" style="${depth >= 2 ? "display:none;" : ""}">
+           ${node.children.map((ch) => renderTreeNodeHtml(ch, depth + 1)).join("")}
+         </div>`
+      : "";
+    const toggleBtn = node.children && node.children.length
+      ? `<button class="btn btn-sm tree-toggle-btn" style="padding:2px 7px;font-size:11px;">${depth >= 2 ? "展開" : "收合"}</button>`
+      : "";
+
+    return `
+      <div class="tree-wrap">
+        <div class="tree-node ${winCls}">
+          <div class="tree-hdr">
+            <span class="tree-title">${node.title}</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              ${depth > 0 ? `<span class="prob-badge">${node.branchProbPct.toFixed(1)}%</span>` : ""}
+              ${toggleBtn}
+            </div>
+          </div>
+          <div class="tree-sub">${node.subtitle}</div>
+          <div class="win-bar-wrap">
+            <div class="win-bar-track"><div class="win-bar-fill" style="width:${Math.min(100, Math.max(2, node.winPct))}%;background:${barCol};"></div></div>
+            <span class="win-pct-txt" style="color:${barCol};">勝率 ${node.winPct.toFixed(1)}%</span>
+          </div>
+        </div>
+        ${childrenHtml}
+      </div>
+    `;
+  }
+
+  function renderTreeTab(report) {
+    const root = appState.treeMode === "outcome" ? report.outcomeTree : report.decisionTree;
+    const container = $("treeContainer");
+    container.innerHTML = renderTreeNodeHtml(root, 0);
+    container.querySelectorAll(".tree-toggle-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const wrap = btn.closest(".tree-wrap");
+        const chBox = wrap.querySelector(":scope > .tree-children");
+        if (!chBox) return;
+        const hidden = chBox.style.display === "none";
+        chBox.style.display = hidden ? "block" : "none";
+        btn.textContent = hidden ? "收合" : "展開";
+      });
+    });
+  }
+
+  function renderOutsTab(report) {
+    const outs = report.equity.outs;
+    const chipsBox = $("outsChips");
+    chipsBox.innerHTML = "";
+    if (!outs) {
+      $("outsSummary").textContent = "僅 Flop 與 Turn 街道有後續補牌分析。";
+    } else {
+      $("outsSummary").textContent =
+        `共 ${outs.totalOuts} 張 Outs｜下一張命中率 ${outs.turnHitPct.toFixed(1)}%｜到河牌命中率 ${outs.riverHitPct.toFixed(1)}%`;
+      if (outs.totalOuts === 0) {
+        chipsBox.innerHTML = `<div style="font-size:12px;color:var(--muted);">目前無直接升級為強牌型的補牌。</div>`;
+      } else {
+        Object.entries(outs.byLabel).forEach(([label, cards]) => {
+          const row = document.createElement("div");
+          row.style.marginBottom = "6px";
+          const chips = cards
+            .map((c) => `<span class="mini-chip suit-${PE.SUIT_CHARS[c & 3]}">${PE.cardToPretty(c)}</span>`)
+            .join("");
+          row.innerHTML = `<div style="font-size:12px;color:var(--blue);font-weight:700;margin-bottom:2px;">${label} (${cards.length}張)</div><div>${chips}</div>`;
+          chipsBox.appendChild(row);
+        });
+      }
+    }
+
+    const distBox = $("handDistList");
+    distBox.innerHTML = "";
+    for (let cat = 8; cat >= 0; cat--) {
+      const pct = report.equity.handDistribution[cat] || 0;
+      const col = cat >= 4 ? "var(--gold)" : "var(--blue)";
+      const row = document.createElement("div");
+      row.style.marginBottom = "5px";
+      row.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">
+          <span>${PE.HAND_CATEGORY_NAMES_ZH[cat]}</span>
+          <span style="font-weight:700;">${pct.toFixed(1)}%</span>
+        </div>
+        <div class="ev-bar-track"><div class="ev-bar-fill" style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
+      `;
+      distBox.appendChild(row);
+    }
+
+    const rangeDesc = appState.customRange
+      ? `自訂 13×13 範圍 (${appState.customRange.reduce((s, h) => s + PE.comboCountForHand(h), 0)}/1326 組)`
+      : (PE.RANGE_PRESETS[appState.arch] || PE.RANGE_PRESETS.TAG).nameZh;
+    $("rangeSummaryText").textContent =
+      `活躍對手：${appState.oppCount} 位｜範圍設定：${rangeDesc}（場上剩餘有效組合 ${report.equity.activeOppCombos} 組）｜` +
+      `勝 ${report.equity.winPct.toFixed(1)}% / 平 ${report.equity.tiePct.toFixed(1)}% / 負 ${report.equity.losePct.toFixed(1)}%`;
+  }
+
+  // ------------------------------------------------------------------
+  // Modal 1: 52-Card Picker
+  // ------------------------------------------------------------------
+  let pickerCallback = null;
+  function openCardPicker(title, targetType, slotIdx, allowUsedOverride) {
+    const used = new Set();
+    if (!allowUsedOverride) {
+      appState.heroSlots.forEach((c) => { if (c !== null) used.add(c); });
+      const needB = STREET_BOARD_SIZE[appState.street];
+      appState.boardSlots.slice(0, needB).forEach((c) => { if (c !== null) used.add(c); });
+      if (targetType === "hero" && appState.heroSlots[slotIdx] !== null) used.delete(appState.heroSlots[slotIdx]);
+      if (targetType === "board" && appState.boardSlots[slotIdx] !== null) used.delete(appState.boardSlots[slotIdx]);
+    }
+
+    $("pickerTitle").textContent = title;
+    const grid = $("pickerGrid");
+    grid.innerHTML = "";
+    for (let suit = 0; suit < 4; suit++) {
+      const row = document.createElement("div");
+      row.className = "picker-suit-row";
+      for (let rank = 12; rank >= 0; rank--) {
+        const card = (rank << 2) | suit;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isUsed = used.has(card);
+        btn.className = `pick-card-btn suit-${PE.SUIT_CHARS[suit]} ${isUsed ? "used" : ""}`;
+        btn.textContent = PE.cardToPretty(card);
+        btn.disabled = isUsed;
+        btn.addEventListener("click", () => {
+          $("modalCardPicker").classList.remove("open");
+          if (pickerCallback) pickerCallback(card);
+        });
+        row.appendChild(btn);
+      }
+      grid.appendChild(row);
+    }
+
+    pickerCallback = (card) => {
+      if (targetType === "hero") appState.heroSlots[slotIdx] = card;
+      else if (targetType === "board") appState.boardSlots[slotIdx] = card;
+      if (targetType === "hero" || targetType === "board") {
+        renderTable();
+        triggerAnalysis();
+      }
+    };
+    $("modalCardPicker").classList.add("open");
+  }
+
+  function openCustomCardPicker(title, onPick) {
+    openCardPicker(title, "custom", 0, true);
+    pickerCallback = onPick;
+  }
+
+  $("btnPickerClear").addEventListener("click", () => {
+    $("modalCardPicker").classList.remove("open");
+    if (pickerCallback) pickerCallback(null);
+  });
+  $("btnPickerClose").addEventListener("click", () => $("modalCardPicker").classList.remove("open"));
+
+  // ------------------------------------------------------------------
+  // Modal 2: 13x13 Range Matrix
+  // ------------------------------------------------------------------
+  let editingRangeSet = new Set();
+  function initRangeEditor() {
+    const presetsRow = $("rangePresetsRow");
+    Object.values(PE.RANGE_PRESETS).forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-btn";
+      btn.textContent = p.nameZh.split(" ")[0];
+      btn.addEventListener("click", () => {
+        editingRangeSet = new Set(p.hands);
+        renderRangeGrid();
+      });
+      presetsRow.appendChild(btn);
+    });
+
+    const grid = $("rangeMatrixGrid");
+    for (let r = 0; r < 13; r++) {
+      for (let c = 0; c < 13; c++) {
+        const h = PE.canonicalHandName(r, c);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "range-cell";
+        btn.dataset.hand = h;
+        btn.textContent = h;
+        btn.addEventListener("click", () => {
+          if (editingRangeSet.has(h)) editingRangeSet.delete(h);
+          else editingRangeSet.add(h);
+          renderRangeGrid();
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    $("rangeTopSlider").addEventListener("input", (e) => {
+      const pct = parseInt(e.target.value, 10);
+      $("rangeTopVal").textContent = pct + "%";
+      editingRangeSet = new Set(PE.topPercentMatrix(pct));
+      renderRangeGrid();
+    });
+
+    $("btnOpenRange").addEventListener("click", () => {
+      const cur = appState.customRange || (PE.RANGE_PRESETS[appState.arch] || PE.RANGE_PRESETS.TAG).hands;
+      editingRangeSet = new Set(cur);
+      renderRangeGrid();
+      $("modalRangeEditor").classList.add("open");
+    });
+
+    $("btnRangeCancel").addEventListener("click", () => $("modalRangeEditor").classList.remove("open"));
+    $("btnRangeApply").addEventListener("click", () => {
+      if (editingRangeSet.size > 0) {
+        appState.customRange = PE.CANONICAL_HANDS.filter((h) => editingRangeSet.has(h));
+      }
+      $("modalRangeEditor").classList.remove("open");
+      triggerAnalysis();
+    });
+  }
+
+  function renderRangeGrid() {
+    let combos = 0;
+    editingRangeSet.forEach((h) => { combos += PE.comboCountForHand(h); });
+    $("rangeStatsBadge").textContent = `${combos}/1326 (${((combos / 1326) * 100).toFixed(1)}%)`;
+    document.querySelectorAll("#rangeMatrixGrid .range-cell").forEach((btn) => {
+      const h = btn.dataset.hand;
+      btn.className = "range-cell";
+      if (editingRangeSet.has(h)) {
+        if (h.length === 2) btn.classList.add("on-pair");
+        else if (h.endsWith("s")) btn.classList.add("on-suited");
+        else btn.classList.add("on-off");
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Modal 3: Mobile Screenshot Reader & Touch Snipping Calibration
+  // ------------------------------------------------------------------
+  let shotProfile = SR.loadProfile();
+  let loadedShotImg = null;
+  let lastShotResult = null;
+  let draggingBox = null;
+
+  function initScreenshotModal() {
+    const slotSel = $("selectSnipSlot");
+    SR.SLOT_KEYS.forEach((sk) => {
+      const opt = document.createElement("option");
+      opt.value = sk;
+      opt.textContent = SR.SLOT_LABELS_ZH[sk];
+      slotSel.appendChild(opt);
+    });
+
+    $("btnOpenScreenshot").addEventListener("click", () => {
+      refreshShotStats();
+      drawSnipCanvas();
+      $("modalScreenshot").classList.add("open");
+    });
+    $("btnShotClose").addEventListener("click", () => $("modalScreenshot").classList.remove("open"));
+
+    $("fileScreenshot").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        loadedShotImg = img;
+        drawSnipCanvas();
+        runShotMatch();
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+
+    // Clipboard paste support on desktop/mobile browsers
+    window.addEventListener("paste", (e) => {
+      if (!$("modalScreenshot").classList.contains("open")) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            loadedShotImg = img;
+            drawSnipCanvas();
+            runShotMatch();
+            URL.revokeObjectURL(url);
+          };
+          img.src = url;
+          break;
+        }
+      }
+    });
+
+    // Pointer drag boxing on snipCanvas
+    const canvas = $("snipCanvas");
+    function relPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height)),
+      };
+    }
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!loadedShotImg) return;
+      canvas.setPointerCapture(e.pointerId);
+      const p = relPos(e);
+      draggingBox = { sx: p.x, sy: p.y, ex: p.x, ey: p.y };
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!draggingBox) return;
+      const p = relPos(e);
+      draggingBox.ex = p.x;
+      draggingBox.ey = p.y;
+      drawSnipCanvas();
+    });
+    canvas.addEventListener("pointerup", () => {
+      if (!draggingBox) return;
+      const rx = Math.min(draggingBox.sx, draggingBox.ex);
+      const ry = Math.min(draggingBox.sy, draggingBox.ey);
+      const rw = Math.abs(draggingBox.ex - draggingBox.sx);
+      const rh = Math.abs(draggingBox.ey - draggingBox.sy);
+      draggingBox = null;
+      if (rw >= 0.015 && rh >= 0.015) {
+        const sk = slotSel.value;
+        shotProfile.regions[sk] = { rx, ry, rw, rh };
+        SR.saveProfile(shotProfile);
+        // Auto-advance slot selector for fast calibration
+        const curIdx = SR.SLOT_KEYS.indexOf(sk);
+        if (curIdx >= 0 && curIdx < SR.SLOT_KEYS.length - 1) {
+          slotSel.value = SR.SLOT_KEYS[curIdx + 1];
+        }
+      }
+      drawSnipCanvas();
+      runShotMatch();
+    });
+
+    $("btnRunMatch").addEventListener("click", runShotMatch);
+    $("btnClearShotProfile").addEventListener("click", () => {
+      shotProfile = SR.defaultProfile();
+      SR.saveProfile(shotProfile);
+      refreshShotStats();
+      drawSnipCanvas();
+      $("shotSlotList").innerHTML = "";
+    });
+
+    $("btnApplyShot").addEventListener("click", applyShotToTable);
+  }
+
+  function refreshShotStats() {
+    const nc = Object.keys(shotProfile.cardTemplates).length;
+    const nr = Object.keys(shotProfile.rankTemplates).length;
+    const ns = Object.keys(shotProfile.suitTemplates).length;
+    const nreg = Object.keys(shotProfile.regions).length;
+    $("shotStats").textContent = `已框選 ${nreg}/7 區｜已錄製 ${nc} 張牌 · ${nr}/13 點數 · ${ns}/4 花色`;
+  }
+
+  function drawSnipCanvas() {
+    const canvas = $("snipCanvas");
+    const ctx = canvas.getContext("2d");
+    if (!loadedShotImg) {
+      canvas.width = 480;
+      canvas.height = 180;
+      ctx.fillStyle = "#0B1117";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#64748B";
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("請點上方「選擇截圖檔案」載入牌桌畫面", 240, 95);
+      return;
+    }
+
+    const maxW = 520;
+    const scale = Math.min(1, maxW / loadedShotImg.naturalWidth);
+    canvas.width = Math.round(loadedShotImg.naturalWidth * scale);
+    canvas.height = Math.round(loadedShotImg.naturalHeight * scale);
+    ctx.drawImage(loadedShotImg, 0, 0, canvas.width, canvas.height);
+
+    // Draw saved boxes
+    for (const [sk, reg] of Object.entries(shotProfile.regions)) {
+      const x = reg.rx * canvas.width;
+      const y = reg.ry * canvas.height;
+      const w = reg.rw * canvas.width;
+      const h = reg.rh * canvas.height;
+      ctx.strokeStyle = "#38BDF8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = "rgba(11,17,23,0.75)";
+      ctx.fillRect(x, Math.max(0, y - 15), 72, 14);
+      ctx.fillStyle = "#F59E0B";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText(SR.SLOT_LABELS_ZH[sk], x + 2, Math.max(11, y - 4));
+    }
+
+    if (draggingBox) {
+      const x = Math.min(draggingBox.sx, draggingBox.ex) * canvas.width;
+      const y = Math.min(draggingBox.sy, draggingBox.ey) * canvas.height;
+      const w = Math.abs(draggingBox.ex - draggingBox.sx) * canvas.width;
+      const h = Math.abs(draggingBox.ey - draggingBox.sy) * canvas.height;
+      ctx.strokeStyle = "#22C55E";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y, w, h);
+    }
+  }
+
+  function runShotMatch() {
+    refreshShotStats();
+    const list = $("shotSlotList");
+    list.innerHTML = "";
+    if (!loadedShotImg) return;
+
+    lastShotResult = SR.matchImage(shotProfile, loadedShotImg);
+    SR.SLOT_KEYS.forEach((sk) => {
+      if (!shotProfile.regions[sk]) return;
+      const res = lastShotResult.results[sk];
+      const prev = lastShotResult.previews[sk];
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;background:var(--bg-card);border-radius:8px;margin-bottom:4px;";
+
+      const left = document.createElement("div");
+      left.style.cssText = "display:flex;align-items:center;gap:8px;";
+      if (prev && prev.previewCanvas) {
+        prev.previewCanvas.style.cssText = "width:30px;height:40px;border-radius:4px;border:1px solid #334155;";
+        left.appendChild(prev.previewCanvas);
+      }
+      const txt = document.createElement("div");
+      let statusTxt = "未辨識";
+      let col = "var(--gold)";
+      if (res && res.method === "empty") { statusTxt = "空槽位"; col = "var(--muted)"; }
+      else if (res && res.card !== null) {
+        statusTxt = `${PE.cardToPretty(res.card)} (${(res.confidence * 100).toFixed(0)}%)`;
+        col = "var(--green)";
+      }
+      txt.innerHTML = `<div style="font-size:12px;font-weight:700;">${SR.SLOT_LABELS_ZH[sk]}</div><div style="font-size:12px;font-weight:800;color:${col};">${statusTxt}</div>`;
+      left.appendChild(txt);
+
+      const right = document.createElement("div");
+      right.style.cssText = "display:flex;gap:4px;";
+      const btnTag = document.createElement("button");
+      btnTag.type = "button";
+      btnTag.className = "btn btn-sm btn-blue";
+      btnTag.textContent = "標記牌";
+      btnTag.addEventListener("click", () => {
+        openCustomCardPicker(`標記【${SR.SLOT_LABELS_ZH[sk]}】`, (card) => {
+          if (card === null) return;
+          SR.recordSample(shotProfile, sk, prev.rgb, PE.cardToStr(card), false);
+          SR.saveProfile(shotProfile);
+          runShotMatch();
+        });
+      });
+      const btnEmpty = document.createElement("button");
+      btnEmpty.type = "button";
+      btnEmpty.className = "btn btn-sm";
+      btnEmpty.textContent = "空位";
+      btnEmpty.addEventListener("click", () => {
+        SR.recordSample(shotProfile, sk, prev.rgb, null, true);
+        SR.saveProfile(shotProfile);
+        runShotMatch();
+      });
+      right.appendChild(btnTag);
+      right.appendChild(btnEmpty);
+
+      row.appendChild(left);
+      row.appendChild(right);
+      list.appendChild(row);
+    });
+  }
+
+  function applyShotToTable() {
+    if (!lastShotResult) return;
+    const res = lastShotResult.results;
+    const h0 = res.hero_0 ? res.hero_0.card : null;
+    const h1 = res.hero_1 ? res.hero_1.card : null;
+    if (h0 === null || h1 === null) {
+      alert("尚未辨識出完整的 2 張 Hero 底牌，請先點擊「標記牌」錄製樣板。");
+      return;
+    }
+    const board = [];
+    for (let i = 0; i < 5; i++) {
+      const r = res["board_" + i];
+      if (!r || r.card === null) break;
+      board.push(r.card);
+    }
+    if (board.length >= 5) appState.street = "River";
+    else if (board.length === 4) appState.street = "Turn";
+    else if (board.length >= 3) appState.street = "Flop";
+    else appState.street = "Preflop";
+
+    appState.heroSlots = [h0, h1];
+    const needB = STREET_BOARD_SIZE[appState.street];
+    appState.boardSlots = [0, 1, 2, 3, 4].map((i) => (i < needB ? board[i] : null));
+    $("modalScreenshot").classList.remove("open");
+    renderTable();
+    triggerAnalysis();
+  }
+
+  // Boot
+  initWorker();
+  initControls();
+  initRangeEditor();
+  initScreenshotModal();
+  loadScenario($("scenarioSelect").value);
+})();
+
+</script>
+</body>
+</html>

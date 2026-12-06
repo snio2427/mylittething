@@ -1,0 +1,18 @@
+{
+  "name": "德州撲克 EV & 勝率樹助手",
+  "short_name": "Poker EV",
+  "description": "離線德州撲克期望值決策與後續勝率樹計算 PWA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B1117",
+  "theme_color": "#0B1117",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#0B1117"/>
+  <circle cx="96" cy="96" r="72" fill="#14532D" stroke="#F59E0B" stroke-width="6"/>
+  <text x="96" y="108" text-anchor="middle" font-size="68" fill="#F8FAFC" font-family="Arial, sans-serif">♠</text>
+  <text x="96" y="150" text-anchor="middle" font-size="24" font-weight="bold" fill="#22C55E" font-family="Arial, sans-serif">+EV</text>
+</svg>
